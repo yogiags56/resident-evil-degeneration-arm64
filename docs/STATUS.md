@@ -1,3 +1,9 @@
+## Stage 125B.3.2 — Host regression correction
+
+Android ARM64 native build passed at commit `9760430dc82379754b32b3ca5ded5415ed2a3203`, but Host Source Checks failed because the out-of-range A32 branch test used `0xffffffff`, whose low bit marks a Thumb-state target. The encoder correctly returned the interworking rejection before evaluating displacement range. Updated the test vector to the even ARM-state address `0xfffffffe` so it tests range overflow rather than interworking. Revalidation is pending; Thumb-1 implementation has not started.
+
+---
+
 ## Stage 125B.3 follow-up — A32 compile fix and ABI test cleanup (validation rerun)
 
 CI on the initial Stage 125B.3 integration exposed a compile error: the A32 encoder redeclared its `place` parameter as a local `int64_t`. Renamed the widened local to `place64` in commit `b8850f23b1dc2365d0cb7a16dec5d8006762a47b`. The regression vector comment was clarified in commit `c2353e1562e4d44883fdc35467a9a372ecedd8b9`. Post-fix CI is still pending; no passing result is claimed.
