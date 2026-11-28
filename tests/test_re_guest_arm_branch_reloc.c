@@ -9,7 +9,7 @@
 int main(void) {
     uint32_t out=0xdeadbeefu;
 
-    /* A32 BL from 0x1000 to 0x1100: PC is instruction address + 8. */
+    /* A32 BL displacement from P=0x1000 to S+A=0x1100. */
     assert(re_guest_arm_branch_reloc_encode(28u,ARM_BL,0x1000u,0x1100u,
         0,1,&out)==RE_GUEST_ARM_BRANCH_RELOC_OK);
     assert(out==0xeb000040u);
