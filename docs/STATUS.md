@@ -1,3 +1,11 @@
+## Stage 125B.3 — Transactional A32 branch relocation integration (CI pending)
+
+Connected the standalone A32 encoder to the atomic relocation apply path and allowed PC24, PLT32, CALL and JUMP24 through the ELF32 planner. Apply preflight reads and encodes branch instructions into the pending plan; guest memory is modified only after every relocation succeeds. Unresolved weak A32 branch imports are rejected. Thumb branch types remain fail-closed. Corrected the encoder to use AAELF32 `((S + A) | T) - P`: PC-bias compensation is already included in the addend, so no extra P+8 is added. Added planner/apply tests and linked the encoder into every host ELF loader test target.
+
+See [Stage 125B.3 report](STAGE125B3_TRANSACTIONAL_A32_RELOCATION.md).
+
+---
+
 ## Stage 125B.2 — Initial A32 ARM branch encoder (CI pending)
 
 Added a standalone A32 B/BL relocation encoder for R_ARM_PC24, R_ARM_PLT32, R_ARM_CALL and R_ARM_JUMP24. It validates A32 branch opcode/condition, CALL-vs-JUMP link bit, ARM-state target, REL/RELA addends, P+8 PC bias, alignment and signed displacement range. Output remains untouched on failure. Added host regression tests and Android CMake integration. This helper is not yet wired into the production relocation apply transaction; Thumb relocation remains fail-closed.
