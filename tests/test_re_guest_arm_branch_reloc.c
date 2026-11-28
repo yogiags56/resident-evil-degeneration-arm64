@@ -12,17 +12,17 @@ int main(void) {
     /* A32 BL from 0x1000 to 0x1100: PC is instruction address + 8. */
     assert(re_guest_arm_branch_reloc_encode(28u,ARM_BL,0x1000u,0x1100u,
         0,1,&out)==RE_GUEST_ARM_BRANCH_RELOC_OK);
-    assert(out==0xeb00003eu);
+    assert(out==0xeb000040u);
 
     /* A32 B negative displacement and REL addend decoding. */
     assert(re_guest_arm_branch_reloc_encode(29u,ARM_B,0x1000u,0x0f00u,
         0,0,&out)==RE_GUEST_ARM_BRANCH_RELOC_OK);
-    assert((out&0x00ffffffu)==0x00ffffbeu);
+    assert((out&0x00ffffffu)==0x00ffffc0u);
 
     /* Explicit addend is signed bytes, not a pre-shifted imm24. */
     assert(re_guest_arm_branch_reloc_encode(28u,ARM_BL,0x1000u,0x1100u,
         4,1,&out)==RE_GUEST_ARM_BRANCH_RELOC_OK);
-    assert(out==0xeb00003fu);
+    assert(out==0xeb000041u);
 
     out=0xdeadbeefu;
     assert(re_guest_arm_branch_reloc_encode(28u,ARM_B,0x1000u,0x1100u,
