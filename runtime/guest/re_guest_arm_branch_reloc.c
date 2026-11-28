@@ -26,7 +26,7 @@ REGUESTARMBRANCHRELOCStatus re_guest_arm_branch_reloc_encode(
     uint32_t type, uint32_t instruction, uint32_t place,
     uint32_t symbol_value, int32_t explicit_addend,
     uint8_t has_explicit_addend, uint32_t *encoded_instruction) {
-    int64_t addend, target, pc, displacement;
+    int64_t addend, target, place, displacement;
     uint32_t link_bit;
 
     if(!encoded_instruction || has_explicit_addend>1u)
@@ -49,11 +49,12 @@ REGUESTARMBRANCHRELOCStatus re_guest_arm_branch_reloc_encode(
     addend=has_explicit_addend ? (int64_t)explicit_addend
                                : (int64_t)decode_rel_addend(instruction);
     target=(int64_t)(uint64_t)symbol_value+addend;
-    pc=(int64_t)(uint64_t)place+8;
-    if(target<0 || target>(int64_t)UINT32_MAX ||
-       pc>(int64_t)UINT32_MAX)
+    place=(int64_t)(uint64_t)place;
+    if(target<0 || target>(int64_t)UINT32_MAX)
         return RE_GUEST_ARM_BRANCH_RELOC_E_RANGE;
-    displacement=target-pc;
+    /* AAELF32 defines branch relocations as ((S + A) | T) - P.
+       The instruction producer accounts for architectural PC bias in A. */
+    displacement=target-place;
     if((displacement & 3)!=0)
         return RE_GUEST_ARM_BRANCH_RELOC_E_ALIGNMENT;
     if(displacement < -33554432LL || displacement > 33554428LL)
