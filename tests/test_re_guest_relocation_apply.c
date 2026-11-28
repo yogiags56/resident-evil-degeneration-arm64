@@ -56,7 +56,7 @@ int main(void) {
         0,0,1,1};
     assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
         ==RE_GUEST_RELOC_APPLY_E_TARGET);
-    assert(failed==0 && get32(image+28)==0xeb000002u);
+    assert(failed==0 && get32(image+28)==0xeb000000u);
 
     /* All Thumb instruction relocations remain fail-closed. */
     {
