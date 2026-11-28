@@ -48,16 +48,26 @@ int main(void) {
         providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_UNSUPPORTED);
     assert(failed==1&&memcmp(output,before,sizeof(output))==0);
     symbols[1].type=0u;input[1].symbol_index=1;
-    /* ARM/Thumb branch relocations need instruction-aware encoding and are not word relocations. */
+    /* A32 branch types pass planner with the same resolved symbol contract. */
     {
-        const uint32_t branch_types[]={1u,10u,27u,28u,29u,30u,51u,52u,102u,103u};
-        for(size_t bi=0;bi<sizeof(branch_types)/sizeof(branch_types[0]);bi++) {
-            input[0].type=branch_types[bi];
+        const uint32_t a32_types[]={1u,27u,28u,29u};
+        for(size_t bi=0;bi<sizeof(a32_types)/sizeof(a32_types[0]);bi++) {
+            input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,a32_types[bi],0,1,0};
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_OK);
+            assert(failed==1&&output[0].type==a32_types[bi]);
+            assert(output[0].target==0x102000&&output[0].symbol_value==0x101000);
+        }
+        memcpy(before,output,sizeof(output));
+        /* Thumb branch relocations remain fail-closed. */
+        const uint32_t thumb_types[]={10u,30u,51u,52u,102u,103u};
+        for(size_t bi=0;bi<sizeof(thumb_types)/sizeof(thumb_types[0]);bi++) {
+            input[0].type=thumb_types[bi];
             assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
                 providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_CONTROL_FLOW);
             assert(failed==0&&memcmp(output,before,sizeof(output))==0);
         }
-        input[0].type=RE_ARM_R_RELATIVE;
+        input[0]=(REGUESTELF32LINKRELOCATION){0x2000,0,RE_ARM_R_RELATIVE,0,0,0};
     }
     input[2].symbol_index=2;dynamic.entries[0].tag=0x6ffffffeu;
     assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,4,
