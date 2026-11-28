@@ -128,6 +128,10 @@ REGUESTELF32RELOCPLANStatus re_guest_elf32_prepare_relocations(
             status=re_guest_symbol_resolve(&request,providers,provider_count,&result);
             if(status==RE_GUEST_SYMBOL_E_NOT_FOUND &&
                s->binding==RE_GUEST_STB_WEAK) {
+                if(is_a32_branch_relocation(in->type)) {
+                    if(failed_index)*failed_index=i;
+                    return RE_GUEST_ELF32_RELOC_PLAN_E_UNRESOLVED;
+                }
                 out->symbol_value=0u;
             } else if(status!=RE_GUEST_SYMBOL_OK) {
                 if(failed_index)*failed_index=i;
