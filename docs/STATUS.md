@@ -1,3 +1,9 @@
+## Stage 125B.3 follow-up — A32 compile fix and ABI test cleanup (validation rerun)
+
+CI on the initial Stage 125B.3 integration exposed a compile error: the A32 encoder redeclared its `place` parameter as a local `int64_t`. Renamed the widened local to `place64` in commit `b8850f23b1dc2365d0cb7a16dec5d8006762a47b`. The regression vector comment was clarified in commit `c2353e1562e4d44883fdc35467a9a372ecedd8b9`. Post-fix CI is still pending; no passing result is claimed.
+
+---
+
 ## Stage 125B.3 — Transactional A32 branch relocation integration (CI pending)
 
 Connected the standalone A32 encoder to the atomic relocation apply path and allowed PC24, PLT32, CALL and JUMP24 through the ELF32 planner. Apply preflight reads and encodes branch instructions into the pending plan; guest memory is modified only after every relocation succeeds. Unresolved weak A32 branch imports are rejected. Thumb branch types remain fail-closed. Corrected the encoder to use AAELF32 `((S + A) | T) - P`: PC-bias compensation is already included in the addend, so no extra P+8 is added. Added planner/apply tests and linked the encoder into every host ELF loader test target.
