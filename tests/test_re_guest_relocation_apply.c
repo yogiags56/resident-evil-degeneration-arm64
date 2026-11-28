@@ -52,7 +52,7 @@ int main(void) {
 
     /* Out-of-range A32 branch fails before any write. */
     put32(image+28,0xeb000000u);
-    relocs[0]=(REGUESTRELOCATION){0x101C,RE_ARM_R_CALL,1,0xffffffffu,
+    relocs[0]=(REGUESTRELOCATION){0x101C,RE_ARM_R_CALL,1,0xfffffffeu,
         0,0,1,1};
     assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
         ==RE_GUEST_RELOC_APPLY_E_TARGET);
