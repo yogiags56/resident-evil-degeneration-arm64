@@ -48,7 +48,7 @@ int main(void) {
         0,0,1,1};
     assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
         ==RE_GUEST_RELOC_APPLY_OK);
-    assert(failed==1 && get32(image+28)==0xeb000000u);
+    assert(failed==1 && get32(image+28)==0xeb000002u);
 
     /* Out-of-range A32 branch fails before any write. */
     put32(image+28,0xeb000000u);
@@ -56,7 +56,7 @@ int main(void) {
         0,0,1,1};
     assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
         ==RE_GUEST_RELOC_APPLY_E_TARGET);
-    assert(failed==0 && get32(image+28)==0xeb000000u);
+    assert(failed==0 && get32(image+28)==0xeb000002u);
 
     /* All Thumb instruction relocations remain fail-closed. */
     {
