@@ -1,4 +1,5 @@
 #include "re_guest_relocation_apply.h"
+#include "re_guest_arm_branch_reloc.h"
 #include <string.h>
 
 typedef struct {
@@ -18,6 +19,11 @@ static void write_u32le(uint8_t *p, uint32_t value) {
     p[1] = (uint8_t)(value >> 8);
     p[2] = (uint8_t)(value >> 16);
     p[3] = (uint8_t)(value >> 24);
+}
+
+static int is_a32_branch_relocation(uint32_t type) {
+    return type==RE_ARM_R_PC24 || type==RE_ARM_R_PLT32 ||
+           type==RE_ARM_R_CALL || type==RE_ARM_R_JUMP24;
 }
 
 static int is_control_flow_relocation(uint32_t type) {
@@ -49,6 +55,7 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
         const REGUESTRELOCATION *r = &relocations[i];
         uint32_t addend = r->addend;
         uint32_t value;
+        uint32_t instruction = 0;
         void *target = NULL;
 
         plans[i].destination = NULL;
@@ -62,14 +69,16 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
             if (failed_index) *failed_index = i;
             return RE_GUEST_RELOC_APPLY_E_ARGUMENT;
         }
-        if (is_control_flow_relocation(r->type)) {
+        if (is_control_flow_relocation(r->type) &&
+            !is_a32_branch_relocation(r->type)) {
             if (failed_index) *failed_index = i;
             return RE_GUEST_RELOC_APPLY_E_CONTROL_FLOW;
         }
         if (r->type != RE_ARM_R_ABS32 &&
             r->type != RE_ARM_R_GLOB_DAT &&
             r->type != RE_ARM_R_JUMP_SLOT &&
-            r->type != RE_ARM_R_RELATIVE) {
+            r->type != RE_ARM_R_RELATIVE &&
+            !is_a32_branch_relocation(r->type)) {
             if (failed_index) *failed_index = i;
             return RE_GUEST_RELOC_APPLY_E_UNSUPPORTED;
         }
@@ -79,7 +88,8 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
         }
         if ((r->type == RE_ARM_R_ABS32 ||
              r->type == RE_ARM_R_GLOB_DAT ||
-             r->type == RE_ARM_R_JUMP_SLOT) && !r->symbol_resolved) {
+             r->type == RE_ARM_R_JUMP_SLOT ||
+             is_a32_branch_relocation(r->type)) && !r->symbol_resolved) {
             if (failed_index) *failed_index = i;
             return RE_GUEST_RELOC_APPLY_E_SYMBOL;
         }
@@ -90,7 +100,14 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
             }
         }
 
-        if (!r->has_explicit_addend &&
+        if (is_a32_branch_relocation(r->type)) {
+            if (re_guest_memory_resolve(memory, r->target, 4u,
+                    RE_GUEST_MEM_READ, &target) != RE_GUEST_MEM_OK) {
+                if (failed_index) *failed_index = i;
+                return RE_GUEST_RELOC_APPLY_E_TARGET;
+            }
+            instruction = read_u32le((const uint8_t *)target);
+        } else if (!r->has_explicit_addend &&
             (r->type == RE_ARM_R_ABS32 || r->type == RE_ARM_R_RELATIVE)) {
             if (re_guest_memory_resolve(memory, r->target, 4u,
                     RE_GUEST_MEM_READ, &target) != RE_GUEST_MEM_OK) {
@@ -107,7 +124,20 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
             return RE_GUEST_RELOC_APPLY_E_PERMISSION;
         }
 
-        switch (r->type) {
+        if (is_a32_branch_relocation(r->type)) {
+            REGUESTARMBRANCHRELOCStatus branch_status =
+                re_guest_arm_branch_reloc_encode(r->type, instruction,
+                    r->target, r->symbol_value, (int32_t)r->addend,
+                    r->has_explicit_addend, &value);
+            if (branch_status != RE_GUEST_ARM_BRANCH_RELOC_OK) {
+                if (failed_index) *failed_index = i;
+                if (branch_status == RE_GUEST_ARM_BRANCH_RELOC_E_ALIGNMENT)
+                    return RE_GUEST_RELOC_APPLY_E_ALIGNMENT;
+                if (branch_status == RE_GUEST_ARM_BRANCH_RELOC_E_RANGE)
+                    return RE_GUEST_RELOC_APPLY_E_TARGET;
+                return RE_GUEST_RELOC_APPLY_E_CONTROL_FLOW;
+            }
+        } else switch (r->type) {
         case RE_ARM_R_RELATIVE:
             value = r->load_bias + addend;
             break;
