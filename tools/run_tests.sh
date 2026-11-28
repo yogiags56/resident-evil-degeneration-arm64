@@ -105,14 +105,14 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf32_loader.c runtime/guest/re_guest_symbol_resolve.c \
   runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_elf_materialize.c \
   runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
   runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
   runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
   runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_elf_materialize.c \
   runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_batch_loader
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_linked_loader.c \
   runtime/guest/re_guest_elf32_linked_loader.c \
@@ -147,7 +147,7 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf_materialize.c \
   runtime/guest/re_guest_permission_finalize.c \
   runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_symbol_resolve.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_symbol_resolve.c \
   runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_memory_bus.c runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
