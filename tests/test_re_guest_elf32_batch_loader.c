@@ -35,7 +35,7 @@ int main(void){
  REGUESTELF32BATCHITEM items[2]={{&qa},{&qb}};
  REGUESTELF32BATCHRESULT result;REGUESTMEMORY memory;
  size_t fm=99,fs=99,fr=99;int inner=0;
- make_elf(elf_a);make_elf(elf_b);re_guest_memory_init(&memory);
+ make_elf(elf_a);make_elf(elf_b);\n memset(code_a,0xCC,sizeof(code_a));memset(data_a,0xCC,sizeof(data_a));\n memset(code_b,0xCC,sizeof(code_b));memset(data_b,0xCC,sizeof(data_b));\n re_guest_memory_init(&memory);
  assert(re_guest_elf32_load_batch(&memory,items,2,&result,&fm,&fs,&fr,&inner)==RE_GUEST_ELF32_BATCH_OK);
  assert(result.module_count==2&&result.total_segments==4&&fm==2);
  assert(re_guest_memory_region_count(&memory)==4);
@@ -48,6 +48,20 @@ int main(void){
  assert(fm==1&&inner==RE_GUEST_ELF32_LOAD_E_RELOCATION);
  assert(re_guest_memory_region_count(&memory)==0);
  assert(result.module_count==0);
+ /* The second member was mapped and materialized before its relocation
+  * failed. Mapping rollback does not roll back caller-owned segment bytes. */
+ assert(memcmp(code_a,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
+ assert(memcmp(code_b,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
+ assert(memcmp(data_b,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
+
+ /* Discard/reinitialize every borrowed buffer before retrying the batch. */
+ memset(code_a,0xCC,sizeof(code_a));memset(data_a,0xCC,sizeof(data_a));
+ memset(code_b,0xCC,sizeof(code_b));memset(data_b,0xCC,sizeof(data_b));
+ qb.relocations=NULL;qb.relocation_count=0;
+ assert(re_guest_elf32_load_batch(&memory,items,2,&result,&fm,&fs,&fr,&inner)==
+     RE_GUEST_ELF32_BATCH_OK);
+ assert(result.module_count==2&&result.total_segments==4);
+ assert(re_guest_memory_region_count(&memory)==4);
  puts("Guest ELF32 transactional batch loader tests: PASS");
  return 0;
 }
