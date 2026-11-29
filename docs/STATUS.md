@@ -1,3 +1,9 @@
+## Stage 125B.3.3 — A32 range-test alignment correction
+
+The host test still failed after changing the overflow target from `0xffffffff` to `0xfffffffe`. The latter is ARM-state (bit 0 clear) but only halfword-aligned, so the encoder correctly rejected alignment before range. Updated the vector to `0xfffffffc`, which is word-aligned ARM state and still outside the signed A32 branch range. Android ARM64 build remains green; host validation must rerun before Stage 125B.4 begins.
+
+---
+
 ## Stage 125B.3.2 — Host regression correction
 
 Android ARM64 native build passed at commit `9760430dc82379754b32b3ca5ded5415ed2a3203`, but Host Source Checks failed because the out-of-range A32 branch test used `0xffffffff`, whose low bit marks a Thumb-state target. The encoder correctly returned the interworking rejection before evaluating displacement range. Updated the test vector to the even ARM-state address `0xfffffffe` so it tests range overflow rather than interworking. Revalidation is pending; Thumb-1 implementation has not started.
