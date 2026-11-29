@@ -72,6 +72,7 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
         uint32_t value;
         uint32_t instruction = 0;
         uint16_t thumb_instruction = 0;
+        uint16_t encoded_thumb = 0;
         uint8_t width = is_thumb16_branch_relocation(r->type) ? 2u : 4u;
         void *target = NULL;
 
@@ -131,6 +132,7 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
                 return RE_GUEST_RELOC_APPLY_E_TARGET;
             }
             thumb_instruction=read_u16le((const uint8_t *)target);
+            value=(uint32_t)encoded_thumb;
         } else if (is_a32_branch_relocation(r->type)) {
             if (re_guest_memory_resolve(memory, r->target, 4u,
                     RE_GUEST_MEM_READ, &target) != RE_GUEST_MEM_OK) {
@@ -159,7 +161,7 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
             REGUESTTHUMB16BRANCHRELOCStatus thumb_status =
                 re_guest_thumb16_branch_reloc_encode(r->type,thumb_instruction,
                     r->target,r->symbol_value,(int32_t)r->addend,
-                    r->has_explicit_addend,(uint16_t *)&value);
+                    r->has_explicit_addend,&encoded_thumb);
             if (thumb_status != RE_GUEST_THUMB16_BRANCH_RELOC_OK) {
                 if (failed_index) *failed_index=i;
                 if (thumb_status==RE_GUEST_THUMB16_BRANCH_RELOC_E_ALIGNMENT)
