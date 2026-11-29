@@ -65,6 +65,7 @@ int main(void){
      RE_GUEST_ELF32_BATCH_OK);
  assert(result.module_count==2&&result.total_segments==4);
  assert(re_guest_memory_region_count(&memory)==4);
+ re_guest_memory_init(&memory);
  puts("Guest ELF32 transactional batch loader tests: PASS");
  return 0;
 }
