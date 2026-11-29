@@ -45,6 +45,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     memset(provider_modules,0,sizeof(workspace->provider_modules));
     memset(batch,0,sizeof(workspace->batch));
     memset(requests,0,sizeof(workspace->requests));
+    memset(loaded,0,sizeof(*loaded));
 
     if(!memory||!modules||!count||count>RE_GUEST_ELF32_MAX_MODULES||
        !root_name||!root_name[0]||!result||
