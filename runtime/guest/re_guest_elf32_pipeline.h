@@ -42,11 +42,17 @@ typedef enum {
     RE_GUEST_ELF32_PIPELINE_E_RELOCATION=-774,
     RE_GUEST_ELF32_PIPELINE_E_BATCH=-775
 } REGUESTELF32PIPELINEStatus;
-/* Caller supplies the complete candidate module inventory and all scratch
+/* Caller supplies a zero-independent reusable workspace; it must not be shared\n * concurrently. The caller owns it and should allocate it outside small JNI stacks. */\n/* Caller supplies the complete candidate module inventory and all scratch
  * buffers. The root's module_name is its inventory identity when DT_SONAME
  * is absent. Other modules must provide DT_SONAME. Only the root-reachable
  * dependency closure is linked and loaded. No filesystem search or host
  * dynamic linker is used. */
+REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
+    REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
+    size_t module_count,const char *root_name,REGUESTSYMBOL *provider_scratch,
+    size_t provider_capacity,REGUESTELF32PIPELINEWORKSPACE *workspace,
+    REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
+    size_t *failed_index,int *inner_status);
 REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t module_count,const char *root_name,
