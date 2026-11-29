@@ -64,7 +64,7 @@ int main(void){
  assert(!strcmp(provider_scratch[0].name,"foo")&&provider_scratch[0].value==0x202000);
  assert(failed_module==2&&inner==0);
  assert(workspace.pending.module_count==2&&workspace.loaded.module_count==2);
- assert(workspace.graph.order_count==0);
+ assert(workspace.pending.graph.order_count==2);
  puts("Guest ELF32 unified multi-module pipeline tests: PASS");
  return 0;
 }
