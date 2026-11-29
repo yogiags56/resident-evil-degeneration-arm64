@@ -1,3 +1,11 @@
+## Stage 125B.4.1 — Thumb-1 transactional integration (CI pending)
+
+Added width-aware relocation planning and commit: A32/data writes remain 32-bit; supported Thumb-1 JUMP11/JUMP8 writes are 16-bit. Preflight validates permissions and computes the halfword before commit. Byte-range overlap checks reject mixed-width collisions. ELF32 planner accepts only relocation types 102 and 103; unsupported Thumb CALL/JUMP24/JUMP19/JUMP6 remain fail-closed. Added apply/planner regression tests and host linker inputs. ABI basis: AAELF32 Thumb16 expression S+A-P, signed immediate extraction and result masks. No veneers or full interworking are claimed.
+
+See [Stage 125B.4.1 report](STAGE125B4_1_THUMB16_TRANSACTIONAL_INTEGRATION.md).
+
+---
+
 ## Stage 125B.4 — Standalone Thumb-1 branch encoder (CI pending)
 
 Added a fail-closed Thumb16 encoder for `R_ARM_THM_JUMP11` (102) and `R_ARM_THM_JUMP8` (103). It implements `S + A - P`, REL immediate extraction, RELA signed byte addends, opcode/condition checks, halfword alignment, signed range checks and output-preserving failures. Added standalone host regression tests and included the source in Android CMake. Crucially, the ELF planner and transactional apply engine still reject Thumb relocations: 16-bit atomic apply and overlap checking are not yet implemented.
