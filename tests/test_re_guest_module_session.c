@@ -1,4 +1,6 @@
+#include "re_guest_module_session_load.h"
 #include "re_guest_module_session.h"
+#include "re_guest_memory.h"
 #include "re_guest_elf32_identity.h"
 #include <assert.h>
 #include <stdint.h>
@@ -36,11 +38,41 @@ int main(void){
  assert(session.manifest.module_count==1u&&session.preflight.graph.complete);
  assert(session.materialized.module_count==1u&&session.materialized.modules[0].size==sizeof(bytes));
  assert(state.closed==1);
+ /* EMPTY sessions must never enter the loader. */
+ REGUESTMEMORY memory; REGUESTELF32PIPELINEMODULE module;
+ REGUESTELF32PIPELINERESULT pipeline_result; REGUESTSYMBOL provider_scratch[1];
+ memset(&module,0,sizeof(module));memset(&pipeline_result,0,sizeof(pipeline_result));
+ re_guest_memory_init(&memory);
+ assert(re_guest_module_session_load(&session,&memory,&module,1u,"libfoo.so",
+     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     RE_GUEST_SESSION_LOAD_E_NOT_READY);
  re_guest_module_session_release(&session);
  assert(session.state==RE_GUEST_SESSION_EMPTY&&session.materialized.module_count==0u);
  state.closed=0;
  assert(re_guest_module_session_prepare("bad",3,&source,&state,&session,&failed,&line)==RE_GUEST_SESSION_E_MANIFEST);
  assert(session.state==RE_GUEST_SESSION_EMPTY&&state.closed==0);
+
+ /* A READY session rejects inventory substitutions before pipeline entry. */
+ state=(SOURCE){bytes,sizeof(bytes),0,0};
+ assert(re_guest_module_session_prepare(manifest,sizeof(manifest)-1,&source,&state,&session,&failed,&line)==RE_GUEST_SESSION_OK);
+ module.module_name="libfoo.so";module.elf_bytes=bytes;module.elf_size=sizeof(bytes);
+ assert(re_guest_module_session_load(&session,&memory,&module,0u,"libfoo.so",
+     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     RE_GUEST_SESSION_LOAD_E_INVENTORY);
+ assert(session.state==RE_GUEST_SESSION_READY);
+ assert(re_guest_module_session_load(&session,&memory,&module,1u,"wrong.so",
+     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     RE_GUEST_SESSION_LOAD_E_INVENTORY);
+ assert(session.state==RE_GUEST_SESSION_READY);
+ module.elf_bytes=bytes+1;
+ assert(re_guest_module_session_load(&session,&memory,&module,1u,"libfoo.so",
+     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     RE_GUEST_SESSION_LOAD_E_INVENTORY);
+ assert(session.state==RE_GUEST_SESSION_READY);
+ module.elf_bytes=session.materialized.modules[0].bytes;
+ module.elf_size=session.materialized.modules[0].size;
+ re_guest_module_session_release(&session);
+ assert(session.state==RE_GUEST_SESSION_EMPTY&&session.materialized.module_count==0u);
  puts("Guest module session lifecycle tests: PASS");
  return 0;
 }
