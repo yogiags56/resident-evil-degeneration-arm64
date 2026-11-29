@@ -101,7 +101,7 @@ int main(void) {
     assert(failed==0 && image[38]==0x00 && image[39]==0xe0);
 
     /* 16-bit/32-bit overlapping writes are rejected before commit. */
-    put32(image+40,0xea000000u);
+    put32(image+40,0xeb000000u); /* BL opcode required by R_ARM_CALL. */
     image[42]=0x00; image[43]=0xe0;
     relocs[0]=(REGUESTRELOCATION){0x1028,RE_ARM_R_CALL,1,0x1030,
         0,0,1,1};
