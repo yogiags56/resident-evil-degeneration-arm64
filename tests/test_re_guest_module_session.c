@@ -39,7 +39,7 @@ int main(void){
  assert(session.materialized.module_count==1u&&session.materialized.modules[0].size==sizeof(bytes));
  assert(state.closed==1);
  REGUESTMEMORY memory; REGUESTELF32PIPELINEMODULE module;
- REGUESTELF32PIPELINERESULT pipeline_result; REGUESTSYMBOL provider_scratch[1]; int inner_status=0;
+ REGUESTELF32PIPELINERESULT pipeline_result; REGUESTSYMBOL provider_scratch[1];\n static REGUESTELF32PIPELINEWORKSPACE workspace; int inner_status=0;
  memset(&module,0,sizeof(module));memset(&pipeline_result,0,sizeof(pipeline_result));
  re_guest_memory_init(&memory);
  re_guest_module_session_release(&session);
