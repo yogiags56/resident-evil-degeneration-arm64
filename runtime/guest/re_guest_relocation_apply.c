@@ -132,7 +132,6 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
                 return RE_GUEST_RELOC_APPLY_E_TARGET;
             }
             thumb_instruction=read_u16le((const uint8_t *)target);
-            value=(uint32_t)encoded_thumb;
         } else if (is_a32_branch_relocation(r->type)) {
             if (re_guest_memory_resolve(memory, r->target, 4u,
                     RE_GUEST_MEM_READ, &target) != RE_GUEST_MEM_OK) {
@@ -170,6 +169,7 @@ REGUESTRELOCApplyStatus re_guest_relocations_apply(
                     return RE_GUEST_RELOC_APPLY_E_TARGET;
                 return RE_GUEST_RELOC_APPLY_E_CONTROL_FLOW;
             }
+            value=(uint32_t)encoded_thumb;
         } else if (is_a32_branch_relocation(r->type)) {
             REGUESTARMBRANCHRELOCStatus branch_status =
                 re_guest_arm_branch_reloc_encode(r->type, instruction,
