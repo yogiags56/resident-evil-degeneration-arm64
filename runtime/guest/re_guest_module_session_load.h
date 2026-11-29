@@ -19,6 +19,13 @@ typedef enum {
  * buffers before retry. Pipeline's batch loader restores the guest map table
  * on failure. This API does not start the guest CPU or call constructors.
  */
+REGUESTMODULESESSIONLOADSTATUS re_guest_module_session_load_with_workspace(
+ REGUESTMODULESESSION *session,REGUESTMEMORY *memory,
+ const REGUESTELF32PIPELINEMODULE *modules,size_t module_count,
+ const char *root_name,REGUESTSYMBOL *provider_scratch,
+ size_t provider_capacity,REGUESTELF32PIPELINEWORKSPACE *workspace,
+ REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
+ size_t *failed_index,int *inner_status);
 REGUESTMODULESESSIONLOADSTATUS re_guest_module_session_load(
  REGUESTMODULESESSION *session, REGUESTMEMORY *memory,
  const REGUESTELF32PIPELINEMODULE *modules,size_t module_count,
