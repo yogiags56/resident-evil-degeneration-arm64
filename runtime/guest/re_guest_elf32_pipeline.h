@@ -56,6 +56,12 @@ typedef struct {
     REGUESTELF32LOADREQUEST requests[RE_GUEST_ELF32_MAX_MODULES];
     REGUESTELF32BATCHRESULT loaded;
 } REGUESTELF32PIPELINEWORKSPACE;
+REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
+    REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
+    size_t module_count,const char *root_name,REGUESTSYMBOL *provider_scratch,
+    size_t provider_capacity,REGUESTELF32PIPELINEWORKSPACE *workspace,
+    REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
+    size_t *failed_index,int *inner_status);
 REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t module_count,const char *root_name,
