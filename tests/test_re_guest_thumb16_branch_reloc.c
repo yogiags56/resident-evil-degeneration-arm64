@@ -13,7 +13,7 @@ int main(void) {
 
     /* JUMP11 REL: preserve decoded signed immediate addend. */
     assert(re_guest_thumb16_branch_reloc_encode(102u,0xe7ffu,0x1000u,
-        0x1002u,0,0,&out)==RE_GUEST_THUMB16_BRANCH_RELOC_OK);
+        0x1000u,0,0,&out)==RE_GUEST_THUMB16_BRANCH_RELOC_OK);
     assert(out==0xe7ffu);
 
     /* JUMP8 conditional branch: preserve condition field. */
