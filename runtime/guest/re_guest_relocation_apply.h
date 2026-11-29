@@ -33,7 +33,7 @@ typedef struct {
     uint32_t load_bias;
     uint32_t addend;
     uint8_t has_explicit_addend; /* RELA=1; REL=0 and reads target word. */
-    uint8_t symbol_resolved;     /* Required for ABS32/GLOB_DAT/JUMP_SLOT. */
+    uint8_t symbol_resolved;     /* Required for symbol-based data and branch relocations. */
 } REGUESTRELOCATION;
 
 typedef enum {
@@ -53,7 +53,7 @@ typedef enum {
  * Apply a bounded set of already-audited ELF32 ARM relocations atomically.
  * The caller supplies resolved symbol values; this routine never searches
  * symbol tables or loads libraries. REL implicit addends are read from the
- * original target word. All targets must be aligned, writable 32-bit words.
+ * original target word. Data/A32 targets are aligned writable 32-bit words; supported Thumb-1 branch targets are aligned writable 16-bit instructions. The preflight rejects any overlapping relocation write ranges.
  *
  * The caller must provide exclusive access to guest memory for the duration
  * of this call. Preflight completes before any target word is changed.
