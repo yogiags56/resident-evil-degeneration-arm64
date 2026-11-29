@@ -9,7 +9,8 @@ static int32_t sign_extend(uint32_t value, unsigned bits) {
     uint32_t sign = 1u << (bits - 1u);
     uint32_t mask = (1u << bits) - 1u;
     value &= mask;
-    return (int32_t)((value ^ sign) - sign);
+    return (value & sign) ? (int32_t)value - (int32_t)(1u << bits)
+                          : (int32_t)value;
 }
 
 REGUESTTHUMB16BRANCHRELOCStatus re_guest_thumb16_branch_reloc_encode(
