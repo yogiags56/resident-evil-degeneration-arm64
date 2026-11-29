@@ -50,9 +50,9 @@ int main(void){
  assert(result.module_count==0);
  /* The second member was mapped and materialized before its relocation
   * failed. Mapping rollback does not roll back caller-owned segment bytes. */
- assert(memcmp(code_a,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
- assert(memcmp(code_b,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
- assert(memcmp(data_b,"\\xCC\\xCC\\xCC\\xCC",4)!=0);
+ assert(memcmp(code_a,"\xCC\xCC\xCC\xCC",4)!=0);
+ assert(memcmp(code_b,"\xCC\xCC\xCC\xCC",4)!=0);
+ assert(memcmp(data_b,"\xCC\xCC\xCC\xCC",4)!=0);
 
  /* Discard/reinitialize every borrowed buffer before retrying the batch. */
  memset(code_a,0xCC,sizeof(code_a));memset(data_a,0xCC,sizeof(data_a));
