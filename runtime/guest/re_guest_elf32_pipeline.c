@@ -122,7 +122,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     for(size_t i=0;i<count;i++) {
         if(!pending->graph.reachable[i])continue;
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
-        const REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
+        const REGUESTELF32PIPELINEMETADATA *md=&pending->metadata[i];
         provider_modules[provider_module_count++]=(REGUESTELF32PROVIDERMODULE){
             desc[i].soname,m->symbols,
             md->link.has_symbols?md->link.symbol_count:0u,m->load_bias};
@@ -138,9 +138,9 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
 
     /* Prepare every module's relocations before the first guest mapping. */
     for(size_t i=0;i<count;i++) {
-        if(!pending.graph.reachable[i])continue;
+        if(!pending->graph.reachable[i])continue;
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
-        REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
+        REGUESTELF32PIPELINEMETADATA *md=&pending->metadata[i];
         size_t symbol_count=md->link.has_symbols?md->link.symbol_count:0u;
         REGUESTELF32RELOCPLANStatus rs=re_guest_elf32_prepare_relocations(
             &md->dynamic,m->symbols,symbol_count,m->decoded_relocations,
@@ -156,7 +156,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     for(size_t k=0;k<pending->graph.order_count;k++) {
         size_t i=pending->graph.order[k];
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
-        const REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
+        const REGUESTELF32PIPELINEMETADATA *md=&pending->metadata[i];
         requests[k].elf_bytes=m->elf_bytes;
         requests[k].elf_size=m->elf_size;
         requests[k].load_bias=m->load_bias;
@@ -168,7 +168,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     }
 
     REGUESTELF32BATCHStatus bs=re_guest_elf32_load_batch(
-        memory,batch,pending.graph.order_count,loaded,&failed,
+        memory,batch,pending->graph.order_count,loaded,&failed,
         &batch_failed_segment,&batch_failed_relocation,&batch_inner);
     if(bs!=RE_GUEST_ELF32_BATCH_OK)
         return fail(result,failed_module,failed_index,inner_status,
