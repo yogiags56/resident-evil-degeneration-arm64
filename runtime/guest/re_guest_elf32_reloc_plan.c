@@ -23,6 +23,10 @@ static int is_a32_branch_relocation(uint32_t type) {
     return type==1u || type==27u || type==28u || type==29u;
 }
 
+static int is_thumb16_branch_relocation(uint32_t type) {
+    return type==102u || type==103u;
+}
+
 static int has_unsupported_version_tags(const REGUESTELF32DYNAMIC *d) {
     for (size_t i=0;i<d->entry_count;i++) {
         uint32_t t=d->entries[i].tag;
@@ -79,13 +83,15 @@ REGUESTELF32RELOCPLANStatus re_guest_elf32_prepare_relocations(
             continue;
         }
         if(is_arm_branch_relocation(in->type) &&
-           !is_a32_branch_relocation(in->type)) {
+           !is_a32_branch_relocation(in->type) &&
+           !is_thumb16_branch_relocation(in->type)) {
             if(failed_index)*failed_index=i;
             return RE_GUEST_ELF32_RELOC_PLAN_E_CONTROL_FLOW;
         }
         if(in->type!=RE_ARM_R_ABS32 && in->type!=RE_ARM_R_GLOB_DAT &&
            in->type!=RE_ARM_R_JUMP_SLOT &&
-           !is_a32_branch_relocation(in->type)) {
+           !is_a32_branch_relocation(in->type) &&
+           !is_thumb16_branch_relocation(in->type)) {
             if(failed_index)*failed_index=i;
             return RE_GUEST_ELF32_RELOC_PLAN_E_UNSUPPORTED;
         }
@@ -128,7 +134,8 @@ REGUESTELF32RELOCPLANStatus re_guest_elf32_prepare_relocations(
             status=re_guest_symbol_resolve(&request,providers,provider_count,&result);
             if(status==RE_GUEST_SYMBOL_E_NOT_FOUND &&
                s->binding==RE_GUEST_STB_WEAK) {
-                if(is_a32_branch_relocation(in->type)) {
+                if(is_a32_branch_relocation(in->type) ||
+                   is_thumb16_branch_relocation(in->type)) {
                     if(failed_index)*failed_index=i;
                     return RE_GUEST_ELF32_RELOC_PLAN_E_UNRESOLVED;
                 }
