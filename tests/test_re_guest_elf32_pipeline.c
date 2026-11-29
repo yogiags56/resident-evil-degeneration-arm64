@@ -55,6 +55,12 @@ int main(void){
  modules[1]=(REGUESTELF32PIPELINEMODULE){"libprovider.so",provider_elf,sizeof(provider_elf),0x200000,
    provider_buffers,2,provider_symbols,4,provider_decoded,4,provider_prepared,4};
  re_guest_memory_init(&memory);
+ /* A rejected call must leave the workspace clean for a subsequent success. */
+ assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"missing.so",
+   provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==
+   RE_GUEST_ELF32_PIPELINE_E_METADATA);
+ assert(workspace.pending.module_count==0&&workspace.loaded.module_count==0);
+ assert(result.module_count==0&&re_guest_memory_region_count(&memory)==0);
  assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"game.so",
    provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==RE_GUEST_ELF32_PIPELINE_OK);
  assert(result.module_count==2&&result.provider_count==1&&result.root_module_index==0);
