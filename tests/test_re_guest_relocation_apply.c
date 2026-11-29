@@ -94,7 +94,7 @@ int main(void) {
 
     /* Out-of-range Thumb branch must not mutate its original instruction. */
     image[38]=0x00; image[39]=0xe0;
-    relocs[0]=(REGUESTRELOCATION){0x1026,RE_ARM_R_THM_JUMP11,1,0x1800,
+    relocs[0]=(REGUESTRELOCATION){0x1026,RE_ARM_R_THM_JUMP11,1,0x1900,
         0,0,1,1};
     assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
         ==RE_GUEST_RELOC_APPLY_E_TARGET);
