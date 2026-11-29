@@ -1,4 +1,5 @@
 #include "re_guest_relocation_apply.h"
+#include "re_guest_thumb16_branch_reloc.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -71,6 +72,44 @@ int main(void) {
             assert(failed==0 && get32(image+28)==0xeb000000u);
         }
     }
+
+
+    /* Thumb-1 16-bit branch patching is transactional and preserves neighbors. */
+    image[32]=0x00; image[33]=0xe0; /* B.n */
+    image[34]=0x5a; image[35]=0xa5; /* neighboring halfword */
+    relocs[0]=(REGUESTRELOCATION){0x1020,RE_ARM_R_THM_JUMP11,1,0x1030,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_OK);
+    assert(failed==1 && image[32]==0x08 && image[33]==0xe0);
+    assert(image[34]==0x5a && image[35]==0xa5);
+
+    /* Conditional Thumb branch keeps its condition field. */
+    image[36]=0x00; image[37]=0xd1;
+    relocs[0]=(REGUESTRELOCATION){0x1024,RE_ARM_R_THM_JUMP8,1,0x1034,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_OK);
+    assert(image[36]==0x08 && image[37]==0xd1);
+
+    /* Out-of-range Thumb branch must not mutate its original instruction. */
+    image[38]=0x00; image[39]=0xe0;
+    relocs[0]=(REGUESTRELOCATION){0x1026,RE_ARM_R_THM_JUMP11,1,0x1800,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_E_TARGET);
+    assert(failed==0 && image[38]==0x00 && image[39]==0xe0);
+
+    /* 16-bit/32-bit overlapping writes are rejected before commit. */
+    put32(image+40,0xea000000u);
+    image[42]=0x00; image[43]=0xe0;
+    relocs[0]=(REGUESTRELOCATION){0x1028,RE_ARM_R_CALL,1,0x1030,
+        0,0,1,1};
+    relocs[1]=(REGUESTRELOCATION){0x102a,RE_ARM_R_THM_JUMP11,1,0x1030,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,2,&failed)
+        ==RE_GUEST_RELOC_APPLY_E_DUPLICATE);
+    assert(failed==1 && get32(image+40)==0xea000000u);
 
     /* RELA uses its explicit addend and does not read target contents. */
     put32(image + 16, 0xDEADBEEF);
