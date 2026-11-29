@@ -1,3 +1,9 @@
+## Stage 125B.4.1 follow-up — Host test linkage correction
+
+The first Host Source Checks run exposed a missing link input: the standalone relocation-apply test target referenced the new Thumb16 encoder but did not link `re_guest_thumb16_branch_reloc.c`. Added the missing source to that target in commit `00ccc85987c67423a112609d08b0ff6b8ecbefe8`. Latest host workflow is running; no pass is claimed yet. Android native build for the mixed-width integration is also pending.
+
+---
+
 ## Stage 125B.4.1 — Thumb-1 transactional integration (CI pending)
 
 Added width-aware relocation planning and commit: A32/data writes remain 32-bit; supported Thumb-1 JUMP11/JUMP8 writes are 16-bit. Preflight validates permissions and computes the halfword before commit. Byte-range overlap checks reject mixed-width collisions. ELF32 planner accepts only relocation types 102 and 103; unsupported Thumb CALL/JUMP24/JUMP19/JUMP6 remain fail-closed. Added apply/planner regression tests and host linker inputs. ABI basis: AAELF32 Thumb16 expression S+A-P, signed immediate extraction and result masks. No veneers or full interworking are claimed.
