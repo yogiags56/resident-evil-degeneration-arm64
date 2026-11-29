@@ -63,12 +63,12 @@ int main(void){
      RE_GUEST_SESSION_LOAD_E_INVENTORY);
  assert(session.state==RE_GUEST_SESSION_READY);
  assert(re_guest_module_session_load_with_workspace(&session,&memory,&module,1u,"wrong.so",
-     provider_scratch,1u,&workspace,&pipeline_result,&failed,&line,(int *)&line)==
+     provider_scratch,1u,&workspace,&pipeline_result,&failed,&line,&inner_status)==
      RE_GUEST_SESSION_LOAD_E_INVENTORY);
  assert(session.state==RE_GUEST_SESSION_READY);
  module.elf_bytes=bytes+1;
  assert(re_guest_module_session_load(&session,&memory,&module,1u,"libfoo.so",
-     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     provider_scratch,1u,&pipeline_result,&failed,&line,&inner_status)==
      RE_GUEST_SESSION_LOAD_E_INVENTORY);
  assert(session.state==RE_GUEST_SESSION_READY);
  module.elf_bytes=session.materialized.modules[0].bytes;
