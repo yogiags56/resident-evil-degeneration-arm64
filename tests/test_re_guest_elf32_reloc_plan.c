@@ -59,10 +59,19 @@ int main(void) {
             assert(output[0].target==0x102000&&output[0].symbol_value==0x101000);
         }
         memcpy(before,output,sizeof(output));
-        /* Thumb branch relocations remain fail-closed. */
-        const uint32_t thumb_types[]={10u,30u,51u,52u,102u,103u};
+        /* Supported Thumb-1 branch types pass planner; other Thumb types fail closed. */
+        const uint32_t thumb_types[]={102u,103u};
         for(size_t bi=0;bi<sizeof(thumb_types)/sizeof(thumb_types[0]);bi++) {
-            input[0].type=thumb_types[bi];
+            input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,thumb_types[bi],0,1,0};
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_OK);
+            assert(failed==1&&output[0].type==thumb_types[bi]);
+            assert(output[0].target==0x102000&&output[0].symbol_value==0x101000);
+        }
+        memcpy(before,output,sizeof(output));
+        const uint32_t unsupported_thumb[]={10u,30u,51u,52u};
+        for(size_t bi=0;bi<sizeof(unsupported_thumb)/sizeof(unsupported_thumb[0]);bi++) {
+            input[0].type=unsupported_thumb[bi];
             assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
                 providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_CONTROL_FLOW);
             assert(failed==0&&memcmp(output,before,sizeof(output))==0);
