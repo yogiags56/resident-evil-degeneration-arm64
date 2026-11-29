@@ -40,11 +40,11 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     if(inner_status)*inner_status=0;
     if(result)memset(result,0,sizeof(*result));
     memset(pending,0,sizeof(*pending));
-    memset(desc,0,sizeof(desc));
-    memset(needed_names,0,sizeof(needed_names));
-    memset(provider_modules,0,sizeof(provider_modules));
-    memset(batch,0,sizeof(batch));
-    memset(requests,0,sizeof(requests));
+    memset(desc,0,sizeof(workspace->desc));
+    memset(needed_names,0,sizeof(workspace->needed_names));
+    memset(provider_modules,0,sizeof(workspace->provider_modules));
+    memset(batch,0,sizeof(workspace->batch));
+    memset(requests,0,sizeof(workspace->requests));
 
     if(!memory||!modules||!count||count>RE_GUEST_ELF32_MAX_MODULES||
        !root_name||!root_name[0]||!result||
@@ -119,7 +119,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     /* The inventory order is the current global provider lookup order.
        The graph order is independently dependency-first for loading. */
     for(size_t i=0;i<count;i++) {
-        if(!pending.graph.reachable[i])continue;
+        if(!pending->graph.reachable[i])continue;
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
         const REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
         provider_modules[provider_module_count++]=(REGUESTELF32PROVIDERMODULE){
@@ -152,8 +152,8 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     }
 
     /* Assemble one dependency-first batch; requests remain alive through call. */
-    for(size_t k=0;k<pending.graph.order_count;k++) {
-        size_t i=pending.graph.order[k];
+    for(size_t k=0;k<pending->graph.order_count;k++) {
+        size_t i=pending->graph.order[k];
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
         const REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
         requests[k].elf_bytes=m->elf_bytes;
