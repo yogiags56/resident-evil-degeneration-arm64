@@ -1,3 +1,11 @@
+## Stage 125B.4 — Standalone Thumb-1 branch encoder (CI pending)
+
+Added a fail-closed Thumb16 encoder for `R_ARM_THM_JUMP11` (102) and `R_ARM_THM_JUMP8` (103). It implements `S + A - P`, REL immediate extraction, RELA signed byte addends, opcode/condition checks, halfword alignment, signed range checks and output-preserving failures. Added standalone host regression tests and included the source in Android CMake. Crucially, the ELF planner and transactional apply engine still reject Thumb relocations: 16-bit atomic apply and overlap checking are not yet implemented.
+
+See [Stage 125B.4 report](STAGE125B4_THUMB16_BRANCH_ENCODER.md).
+
+---
+
 ## Stage 125B.3.3 — A32 range-test alignment correction
 
 The host test still failed after changing the overflow target from `0xffffffff` to `0xfffffffe`. The latter is ARM-state (bit 0 clear) but only halfword-aligned, so the encoder correctly rejected alignment before range. Updated the vector to `0xfffffffc`, which is word-aligned ARM state and still outside the signed A32 branch range. Android ARM64 build remains green; host validation must rerun before Stage 125B.4 begins.
