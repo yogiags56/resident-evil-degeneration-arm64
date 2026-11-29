@@ -1,6 +1,7 @@
 #include "re_guest_elf32_pipeline.h"
 #include "re_guest_elf32_reloc_plan.h"
 #include <string.h>
+#include <stdlib.h>
 
 static REGUESTELF32PIPELINEStatus fail(
     REGUESTELF32PIPELINERESULT *out,size_t *failed_module,
@@ -13,18 +14,22 @@ static REGUESTELF32PIPELINEStatus fail(
     return status;
 }
 
-REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
+REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t count,const char *root_name,REGUESTSYMBOL *provider_scratch,
-    size_t provider_capacity,REGUESTELF32PIPELINERESULT *result,
-    size_t *failed_module,size_t *failed_index,int *inner_status) {
-    REGUESTELF32PIPELINERESULT pending;
-    REGUESTELF32MODULEDESC desc[RE_GUEST_ELF32_MAX_MODULES];
-    const char *needed_names[RE_GUEST_ELF32_MAX_MODULES][RE_GUEST_ELF32_MAX_MODULE_NEEDED];
-    REGUESTELF32PROVIDERMODULE provider_modules[RE_GUEST_ELF32_MAX_MODULES];
-    REGUESTELF32BATCHITEM batch[RE_GUEST_ELF32_MAX_MODULES];
-    REGUESTELF32LOADREQUEST requests[RE_GUEST_ELF32_MAX_MODULES];
-    REGUESTELF32BATCHRESULT loaded;
+    size_t provider_capacity,REGUESTELF32PIPELINEWORKSPACE *workspace,
+    REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
+    size_t *failed_index,int *inner_status) {
+    if(!workspace)
+        return fail(result,failed_module,failed_index,inner_status,
+            RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,0,0,0);
+    REGUESTELF32PIPELINERESULT *pending=&workspace->pending;
+    REGUESTELF32MODULEDESC *desc=workspace->desc;
+    const char *(*needed_names)[RE_GUEST_ELF32_MAX_MODULE_NEEDED]=workspace->needed_names;
+    REGUESTELF32PROVIDERMODULE *provider_modules=workspace->provider_modules;
+    REGUESTELF32BATCHITEM *batch=workspace->batch;
+    REGUESTELF32LOADREQUEST *requests=workspace->requests;
+    REGUESTELF32BATCHRESULT *loaded=&workspace->loaded;
     const char *root_soname=NULL;
     size_t root_matches=0,root_module_index=0,provider_module_count=0,provider_count=0,failed=0;
     size_t provider_failed_symbol=0,batch_failed_segment=0,batch_failed_relocation=0;
@@ -34,7 +39,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     if(failed_index)*failed_index=0;
     if(inner_status)*inner_status=0;
     if(result)memset(result,0,sizeof(*result));
-    memset(&pending,0,sizeof(pending));
+    memset(pending,0,sizeof(*pending));
     memset(desc,0,sizeof(desc));
     memset(needed_names,0,sizeof(needed_names));
     memset(provider_modules,0,sizeof(provider_modules));
@@ -49,7 +54,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     /* Decode every candidate once. The caller owns all input and scratch memory. */
     for(size_t i=0;i<count;i++) {
         const REGUESTELF32PIPELINEMODULE *m=&modules[i];
-        REGUESTELF32PIPELINEMETADATA *md=&pending.metadata[i];
+        REGUESTELF32PIPELINEMETADATA *md=&pending->metadata[i];
         REGUESTELF32Status es;
         REGUESTELF32DYNAMICStatus ds;
         REGUESTELF32LINKStatus ls;
@@ -106,7 +111,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
             (int)root_matches);
 
     REGUESTELF32MODULEGRAPHStatus gs=re_guest_elf32_build_module_graph(
-        desc,count,root_soname,&pending.graph,&failed);
+        desc,count,root_soname,&pending->graph,&failed);
     if(gs!=RE_GUEST_ELF32_MODULE_GRAPH_OK)
         return fail(result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_GRAPH,failed,0,(int)gs);
@@ -162,20 +167,39 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     }
 
     REGUESTELF32BATCHStatus bs=re_guest_elf32_load_batch(
-        memory,batch,pending.graph.order_count,&loaded,&failed,
+        memory,batch,pending.graph.order_count,loaded,&failed,
         &batch_failed_segment,&batch_failed_relocation,&batch_inner);
     if(bs!=RE_GUEST_ELF32_BATCH_OK)
         return fail(result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_BATCH,failed,
             batch_failed_relocation,(int)(batch_inner?batch_inner:bs));
 
-    pending.loaded=loaded;
-    pending.module_count=count;
-    pending.provider_count=provider_count;
-    pending.root_module_index=root_module_index;
-    *result=pending;
+    pending->loaded=*loaded;
+    pending->module_count=count;
+    pending->provider_count=provider_count;
+    pending->root_module_index=root_module_index;
+    *result=*pending;
     if(failed_module)*failed_module=count;
     if(failed_index)*failed_index=0;
     if(inner_status)*inner_status=0;
     return RE_GUEST_ELF32_PIPELINE_OK;
+}
+
+
+REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
+    REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
+    size_t count,const char *root_name,REGUESTSYMBOL *provider_scratch,
+    size_t provider_capacity,REGUESTELF32PIPELINERESULT *result,
+    size_t *failed_module,size_t *failed_index,int *inner_status) {
+    REGUESTELF32PIPELINEWORKSPACE *workspace=
+        (REGUESTELF32PIPELINEWORKSPACE *)calloc(1u,sizeof(*workspace));
+    if(!workspace)
+        return fail(result,failed_module,failed_index,inner_status,
+            RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,0,0,-1);
+    REGUESTELF32PIPELINEStatus status=
+        re_guest_elf32_load_pipeline_with_workspace(memory,modules,count,
+            root_name,provider_scratch,provider_capacity,workspace,result,
+            failed_module,failed_index,inner_status);
+    free(workspace);
+    return status;
 }
