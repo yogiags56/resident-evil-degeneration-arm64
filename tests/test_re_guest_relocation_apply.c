@@ -150,7 +150,9 @@ int main(void) {
 
     relocs[0] = (REGUESTRELOCATION){0x1014, RE_ARM_R_RELATIVE, 0, 0,
         0, 0, 1, 0};
-    relocs[1] = relocs[0];
+    /* A 16-bit Thumb write at +2 overlaps the preceding 32-bit word. */
+    relocs[1] = (REGUESTRELOCATION){0x1016, RE_ARM_R_THM_JUMP11, 1, 0x1020,
+        0, 0, 1, 1};
     assert(re_guest_relocations_apply(&memory, relocs, 2, &failed)
         == RE_GUEST_RELOC_APPLY_E_DUPLICATE);
     assert(failed == 1);
