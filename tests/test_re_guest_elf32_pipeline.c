@@ -65,6 +65,12 @@ int main(void){
  assert(failed_module==2&&inner==0);
  assert(workspace.pending.module_count==2&&workspace.loaded.module_count==2);
  assert(workspace.pending.graph.order_count==2);
+ /* Reuse the same caller-owned workspace after a rejected invocation. */
+ assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"missing.so",
+   provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==
+   RE_GUEST_ELF32_PIPELINE_E_ARGUMENT);
+ assert(workspace.pending.module_count==0&&workspace.loaded.module_count==0);
+ assert(result.module_count==0&&re_guest_memory_region_count(&memory)==4);
  puts("Guest ELF32 unified multi-module pipeline tests: PASS");
  return 0;
 }
