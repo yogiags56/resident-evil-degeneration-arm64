@@ -40,11 +40,11 @@ int main(void){
  assert(state.closed==1);
  /* EMPTY sessions must never enter the loader. */
  REGUESTMEMORY memory; REGUESTELF32PIPELINEMODULE module;
- REGUESTELF32PIPELINERESULT pipeline_result; REGUESTSYMBOL provider_scratch[1];
+ REGUESTELF32PIPELINERESULT pipeline_result; REGUESTSYMBOL provider_scratch[1]; int inner_status=0;
  memset(&module,0,sizeof(module));memset(&pipeline_result,0,sizeof(pipeline_result));
  re_guest_memory_init(&memory);
  assert(re_guest_module_session_load(&session,&memory,&module,1u,"libfoo.so",
-     provider_scratch,1u,&pipeline_result,&failed,&line,(int *)&line)==
+     provider_scratch,1u,&pipeline_result,&failed,&line,&inner_status)==
      RE_GUEST_SESSION_LOAD_E_NOT_READY);
  re_guest_module_session_release(&session);
  assert(session.state==RE_GUEST_SESSION_EMPTY&&session.materialized.module_count==0u);
