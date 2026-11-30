@@ -6,6 +6,15 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* All pointers in this descriptor are borrowed for the duration of the
+ * pipeline call. The metadata decoder writes symbols and decoded_relocations;
+ * relocation planning writes prepared_relocations; the batch loader writes
+ * segment buffers. These arrays are per-module scratch, not part of the
+ * pipeline workspace. A failed call may leave them partially modified even
+ * though guest mappings and workspace metadata are rolled back. Discard or
+ * reinitialize all affected scratch before retry. Keep each array alive and
+ * exclusive to this in-flight call; do not share writable arrays concurrently.
+ */
 typedef struct {
     const char *module_name; /* Root fallback name; non-root modules require DT_SONAME. */
     const uint8_t *elf_bytes;
