@@ -4,6 +4,8 @@
 #define SHN_ABS 0xfff1u
 #define STT_TLS 6u
 #define STT_GNU_IFUNC 10u
+#define STT_OBJECT 1u
+#define STT_FUNC 2u
 #define MAX_PROVIDERS 65536u
 static int valid_soname(const char *s) {
     return s&&s[0]&&!strchr(s,'/')&&!strchr(s,'\\')&&
@@ -62,7 +64,7 @@ REGUESTELF32PROVIDERStatus re_guest_elf32_collect_providers(
                (s->section_index>=0xff00u&&s->section_index!=SHN_ABS)||
                s->binding==RE_GUEST_STB_LOCAL||
                (s->visibility!=RE_GUEST_STV_DEFAULT&&s->visibility!=RE_GUEST_STV_PROTECTED)||
-               s->type==STT_TLS||s->type==STT_GNU_IFUNC||!s->name[0]||
+               (s->type!=0u&&s->type!=STT_OBJECT&&s->type!=STT_FUNC)||!s->name[0]||
                (s->binding!=RE_GUEST_STB_GLOBAL&&s->binding!=RE_GUEST_STB_WEAK))continue;
             value=s->value;
             if(s->section_index!=SHN_ABS)value+=m->load_bias;
