@@ -24,6 +24,22 @@ typedef struct {
     size_t stack_bytes;
 } S3EAAPCS32Frame;
 
+
+/* Stateful core-register/stack argument cursor for explicitly described
+ * scalar prototypes. 64-bit values are aligned to an even core-word index.
+ * This is marshalling only; it does not invoke a host function.
+ */
+typedef struct {
+    const S3EAAPCS32Frame *frame;
+    uint32_t next_word;
+} S3EAAPCS32Cursor;
+S3EAAPCS32Status s3e_aapcs32_cursor_init(S3EAAPCS32Cursor *cursor,
+                                         const S3EAAPCS32Frame *frame);
+S3EAAPCS32Status s3e_aapcs32_cursor_u32(S3EAAPCS32Cursor *cursor,
+                                        uint32_t *out);
+S3EAAPCS32Status s3e_aapcs32_cursor_u64(S3EAAPCS32Cursor *cursor,
+                                        uint64_t *out);
+
 /* Fetch one 32-bit core argument by zero-based AAPCS32 argument-word index.
  * Words 0..3 come from r0..r3; later words come from [entry_sp + 4*(i-4)].
  * This primitive does not infer C parameter alignment or aggregate layout.
