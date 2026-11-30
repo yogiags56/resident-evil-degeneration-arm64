@@ -2,7 +2,7 @@
 
 ## Status
 
-Implementation and regression coverage are in progress. The last fully validated code baseline is commit `6e5e7d36e455973b018ca67943997108c3978b51`, where Source Checks and Android ARM64 Native Build both passed. The additional session rollback test is committed separately and must pass CI before this slice is accepted.
+Core implementation and regression coverage are committed; latest hardening changes are awaiting CI. The last fully validated code baseline is commit `6e5e7d36e455973b018ca67943997108c3978b51`, where Source Checks and Android ARM64 Native Build both passed. The additional session rollback test is committed separately and must pass CI before this slice is accepted.
 
 ## Scope
 
@@ -11,6 +11,8 @@ This stage validates reuse of `REGUESTELF32PIPELINEWORKSPACE` across calls and e
 ## Implemented coverage
 
 - The pipeline workspace is reset at entry: pending result, module descriptors, dependency-name arrays, provider modules, batch items, load requests, and loaded batch result are cleared.
+- Every pipeline failure path now clears the complete caller-owned workspace before returning, including failures after metadata/provider/graph scratch has been populated.
+- The pipeline regression checks that a failure after a successful load clears graph counts, SONAME/dependency pointers, provider records, batch pointers, request pointers, and published result state.
 - The pipeline test first calls the workspace API with an invalid root, checks that output/workspace state is empty and guest memory remains unmapped, then calls it with a valid root using the same workspace.
 - The session test invokes the caller-owned workspace API with an inventory that matches the session but intentionally lacks segment buffers. This reaches a controlled pipeline failure, then asserts:
   - the session remains `READY`;
@@ -28,8 +30,8 @@ This stage validates reuse of `REGUESTELF32PIPELINEWORKSPACE` across calls and e
 
 ## Validation gates
 
-- [ ] Source Checks pass on the latest commit containing the session rollback test.
-- [ ] Android ARM64 Native Build passes on the same latest commit.
+- [ ] Source Checks pass on the latest commit containing full workspace reset and reset-field assertions.
+- [ ] Android ARM64 Native Build passes on the same latest code commit.
 - [ ] Review host test output for failure-to-success workspace reuse.
 - [ ] Review session failure path for READY state preservation and zero mapped guest regions.
 
