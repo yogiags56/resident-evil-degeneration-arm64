@@ -25,6 +25,10 @@ REGUESTTRAMPOLINEStatus re_guest_trampoline_publish(
   if(token) ops->release(ops->context,token,base,code_size);
   return RE_GUEST_TRAMPOLINE_E_BACKEND;
  }
+ if((uint64_t)code_size>0x100000000ULL-(uint64_t)base) {
+  ops->release(ops->context,token,base,code_size);
+  return RE_GUEST_TRAMPOLINE_E_RANGE;
+ }
  entry=(uint64_t)base+(uint64_t)entry_offset;
  if(entry>UINT32_MAX||(thumb?((entry&1u)!=0):((entry&3u)!=0))) {
   ops->release(ops->context,token,base,code_size);
