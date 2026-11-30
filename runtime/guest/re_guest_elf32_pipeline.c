@@ -14,6 +14,16 @@ static REGUESTELF32PIPELINEStatus fail(
     return status;
 }
 
+static REGUESTELF32PIPELINEStatus fail_workspace(
+    REGUESTELF32PIPELINEWORKSPACE *workspace,
+    REGUESTELF32PIPELINERESULT *out,size_t *failed_module,
+    size_t *failed_index,int *inner_status,
+    REGUESTELF32PIPELINEStatus status,size_t module,size_t index,int detail) {
+    if(workspace)memset(workspace,0,sizeof(*workspace));
+    return fail(out,failed_module,failed_index,inner_status,
+        status,module,index,detail);
+}
+
 REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t count,const char *root_name,REGUESTSYMBOL *provider_scratch,
@@ -21,7 +31,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
     size_t *failed_index,int *inner_status) {
     if(!workspace)
-        return fail(result,failed_module,failed_index,inner_status,
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,0,0,0);
     REGUESTELF32PIPELINERESULT *pending=&workspace->pending;
     REGUESTELF32MODULEDESC *desc=workspace->desc;
@@ -66,23 +76,23 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
            (!m->symbols&&m->symbol_capacity)||
            (!m->decoded_relocations&&m->decoded_relocation_capacity)||
            (!m->prepared_relocations&&m->prepared_relocation_capacity))
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,i,0,0);
 
         es=re_guest_elf32_parse_image(m->elf_bytes,m->elf_size,&md->image,&failed);
         if(es!=RE_GUEST_ELF32_OK)
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_METADATA,i,failed,(int)es);
 
         ds=re_guest_elf32_parse_dynamic(m->elf_bytes,m->elf_size,
             &md->image,&md->dynamic,&failed);
         if(ds!=RE_GUEST_ELF32_DYNAMIC_OK)
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_METADATA,i,failed,(int)ds);
 
         identity=md->dynamic.has_soname?md->dynamic.soname:m->module_name;
         if(!md->dynamic.has_soname&&strcmp(m->module_name,root_name)!=0)
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_METADATA,i,0,
                 RE_GUEST_ELF32_DYNAMIC_E_STRING);
         desc[i].soname=identity;
@@ -102,19 +112,19 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
             &md->image,&md->dynamic,&md->link,m->symbols,m->symbol_capacity,
             m->decoded_relocations,m->decoded_relocation_capacity,&failed);
         if(ls!=RE_GUEST_ELF32_LINK_OK)
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_METADATA,i,failed,(int)ls);
     }
 
     if(root_matches!=1u)
-        return fail(result,failed_module,failed_index,inner_status,
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,0,0,
             (int)root_matches);
 
     REGUESTELF32MODULEGRAPHStatus gs=re_guest_elf32_build_module_graph(
         desc,count,root_soname,&pending->graph,&failed);
     if(gs!=RE_GUEST_ELF32_MODULE_GRAPH_OK)
-        return fail(result,failed_module,failed_index,inner_status,
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_GRAPH,failed,0,(int)gs);
 
     /* The inventory order is the current global provider lookup order.
@@ -132,7 +142,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
         provider_modules,provider_module_count,provider_scratch,
         provider_capacity,&provider_count,&failed,&provider_failed_symbol);
     if(ps!=RE_GUEST_ELF32_PROVIDER_OK)
-        return fail(result,failed_module,failed_index,inner_status,
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_PROVIDER,failed,
             provider_failed_symbol,(int)ps);
 
@@ -148,7 +158,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
             m->load_bias,m->prepared_relocations,
             m->prepared_relocation_capacity,&failed);
         if(rs!=RE_GUEST_ELF32_RELOC_PLAN_OK)
-            return fail(result,failed_module,failed_index,inner_status,
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
                 RE_GUEST_ELF32_PIPELINE_E_RELOCATION,i,failed,(int)rs);
     }
 
@@ -171,7 +181,7 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
         memory,batch,pending->graph.order_count,loaded,&failed,
         &batch_failed_segment,&batch_failed_relocation,&batch_inner);
     if(bs!=RE_GUEST_ELF32_BATCH_OK)
-        return fail(result,failed_module,failed_index,inner_status,
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_BATCH,failed,
             batch_failed_relocation,(int)(batch_inner?batch_inner:bs));
 
