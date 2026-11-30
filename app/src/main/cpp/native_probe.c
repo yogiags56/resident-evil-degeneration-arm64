@@ -18,6 +18,8 @@
 #include "re_guest_symbol_resolve.h"
 #include "re_guest_elf32_image.h"
 #include "re_guest_elf32_dynamic.h"
+#include "re_guest_elf32_pipeline.h"
+#include "re_guest_module_session.h"
 
 #define REPORT_CAP 2048
 
@@ -220,6 +222,14 @@ Java_org_example_redstage_MainActivity_nativeProbe(JNIEnv *env, jobject self,
     (void)self;
     memset(&lifecycle, 0, sizeof(lifecycle));
     memset(&backend_state, 0, sizeof(backend_state));
+
+    (void)snprintf(line, sizeof(line),
+        "ABI sizes: ptr=%zu pipeline_result=%zu pipeline_workspace=%zu graph=%zu session=%zu manifest=%zu",
+        sizeof(void *), sizeof(REGUESTELF32PIPELINERESULT),
+        sizeof(REGUESTELF32PIPELINEWORKSPACE),
+        sizeof(REGUESTELF32MODULEGRAPH), sizeof(REGUESTMODULESESSION),
+        sizeof(REGUESTMODULEMANIFEST));
+    append(report, sizeof(report), line);
 
     if (re_android_jni_assets_init(env, java_manager, &lifecycle) != RE_FILE_OK) {
         append(report, sizeof(report), "FAIL: JNI AssetManager lifecycle init");
