@@ -30,7 +30,8 @@ REGUESTELF32PROVIDERStatus re_guest_elf32_collect_providers(
         for(size_t j=0;j<m->symbol_count;j++) {
             const REGUESTELF32LINKSYMBOL *s=&m->symbols[j];
             uint64_t value;
-            if(s->binding>RE_GUEST_STB_WEAK||s->visibility>RE_GUEST_STV_PROTECTED) {
+            if(s->binding>RE_GUEST_STB_WEAK||s->visibility>RE_GUEST_STV_PROTECTED||
+               !memchr(s->name,'\\0',sizeof(s->name))) {
                 if(failed_module)*failed_module=i;
                 if(failed_symbol)*failed_symbol=j;
                 return RE_GUEST_ELF32_PROVIDER_E_SYMBOL;
