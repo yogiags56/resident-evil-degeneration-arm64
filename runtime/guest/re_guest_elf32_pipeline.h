@@ -56,6 +56,11 @@ typedef struct {
     REGUESTELF32LOADREQUEST requests[RE_GUEST_ELF32_MAX_MODULES];
     REGUESTELF32BATCHRESULT loaded;
 } REGUESTELF32PIPELINEWORKSPACE;
+/* Workspace is exclusively owned by one in-flight call: it is not reentrant
+ * or safe for concurrent loads. The pipeline clears all workspace fields at
+ * call entry and on every failure. Caller-owned module buffers, symbol and
+ * relocation scratch, provider_scratch, and result storage are not cleared;
+ * discard/reinitialize mutated scratch after a failed load. */
 REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t module_count,const char *root_name,REGUESTSYMBOL *provider_scratch,
