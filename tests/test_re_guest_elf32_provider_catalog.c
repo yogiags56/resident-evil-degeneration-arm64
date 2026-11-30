@@ -3,10 +3,11 @@
 #include <stdio.h>
 #include <string.h>
 #define ABS 0xfff1u
+#define COMMON 0xfff2u
 int main(void) {
-    REGUESTELF32LINKSYMBOL a[8]={0},b[2]={0};
+    REGUESTELF32LINKSYMBOL a[10]={0},b[2]={0};
     REGUESTELF32PROVIDERMODULE modules[2]={
-        {"libfirst.so",a,8,0x100000},
+        {"libfirst.so",a,10,0x100000},
         {"libsecond.so",b,2,0x200000}
     };
     REGUESTSYMBOL out[8],before[8];
@@ -27,6 +28,12 @@ int main(void) {
     a[6].visibility=RE_GUEST_STV_DEFAULT;a[6].section_index=0;
     strcpy(a[7].name,"weak");a[7].binding=RE_GUEST_STB_GLOBAL;
     a[7].visibility=RE_GUEST_STV_DEFAULT;a[7].section_index=1;a[7].value=0x700;
+    strcpy(a[8].name,"ifunc");a[8].binding=RE_GUEST_STB_GLOBAL;
+    a[8].visibility=RE_GUEST_STV_DEFAULT;a[8].section_index=1;
+    a[8].type=10;a[8].value=0x800;
+    strcpy(a[9].name,"common");a[9].binding=RE_GUEST_STB_GLOBAL;
+    a[9].visibility=RE_GUEST_STV_DEFAULT;a[9].section_index=COMMON;
+    a[9].value=0x900;
     strcpy(b[0].name,"second");b[0].binding=RE_GUEST_STB_GLOBAL;
     b[0].visibility=RE_GUEST_STV_DEFAULT;b[0].section_index=1;b[0].value=0x80;
     strcpy(b[1].name,"weak");b[1].binding=RE_GUEST_STB_WEAK;
@@ -40,6 +47,10 @@ int main(void) {
     assert(!strcmp(out[3].name,"weak")&&out[3].value==0x100700);
     assert(!strcmp(out[4].name,"second")&&out[4].value==0x200080);
     assert(!strcmp(out[5].name,"weak")&&out[5].value==0x200090);
+    for(size_t i=0;i<count;i++) {
+        assert(strcmp(out[i].name,"ifunc")!=0);
+        assert(strcmp(out[i].name,"common")!=0);
+    }
     assert(!strcmp(out[0].version_library,"libfirst.so"));
     memcpy(before,out,sizeof(out));
     assert(re_guest_elf32_collect_providers(modules,2,out,4,&count,&fm,&fs)==RE_GUEST_ELF32_PROVIDER_E_CAPACITY);
