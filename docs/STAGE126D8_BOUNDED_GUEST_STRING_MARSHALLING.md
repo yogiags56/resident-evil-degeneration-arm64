@@ -28,3 +28,6 @@ Valid string, missing NUL, null pointer, undersized destination, invalid/high ad
 - [ ] Full host test suite passes.
 - [ ] Android ARM64 native build passes.
 - [ ] This stage does not establish game boot or playability.
+
+## CI follow-up
+The standalone AAPCS32 cursor and buffer test targets link both `re_guest_memory.c` and `re_guest_memory_bus.c`, because the marshalling helpers call the memory resolver and byte-read API. Re-run source checks on this branch head before accepting the stage.
