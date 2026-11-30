@@ -385,6 +385,10 @@ fi
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_trampoline.c \
   runtime/guest/re_guest_trampoline.c \
   -o build/host-tests/test_re_guest_trampoline
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_android_trampoline_backend.c \
+  app/src/main/cpp/re_guest_android_trampoline_backend.c \
+  runtime/guest/re_guest_trampoline.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_android_trampoline_backend
 
 for test in build/host-tests/test_*; do
   echo "RUN $test"
