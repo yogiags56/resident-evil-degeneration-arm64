@@ -91,7 +91,7 @@ S3EAAPCS32Status s3e_aapcs32_cursor_copy_in(
         RE_GUEST_MEM_READ,&host);
     if(ms!=RE_GUEST_MEM_OK) {
         cursor->next_word=saved;
-        return S3E_AAPCS32_E_STACK;
+        return S3E_AAPCS32_E_MEMORY;
     }
     memcpy(destination,host,length);
     return S3E_AAPCS32_OK;
@@ -116,7 +116,7 @@ S3EAAPCS32Status s3e_aapcs32_cursor_copy_out(
         RE_GUEST_MEM_WRITE,&host);
     if(ms!=RE_GUEST_MEM_OK) {
         cursor->next_word=saved;
-        return S3E_AAPCS32_E_STACK;
+        return S3E_AAPCS32_E_MEMORY;
     }
     memcpy(host,source,length);
     return S3E_AAPCS32_OK;
