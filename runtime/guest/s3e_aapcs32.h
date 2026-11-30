@@ -12,7 +12,8 @@ typedef enum {
     S3E_AAPCS32_OK = 0,
     S3E_AAPCS32_E_ARGUMENT = -1,
     S3E_AAPCS32_E_STACK = -2,
-    S3E_AAPCS32_E_ALIGNMENT = -3
+    S3E_AAPCS32_E_ALIGNMENT = -3,
+    S3E_AAPCS32_E_MEMORY = -4
 } S3EAAPCS32Status;
 
 /* Guest-entry snapshot. stack_words points to guest memory at entry SP.
