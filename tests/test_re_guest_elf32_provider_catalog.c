@@ -62,6 +62,10 @@ int main(void) {
     a[0].value=0xfffffff0u;
     assert(re_guest_elf32_collect_providers(modules,2,out,8,&count,&fm,&fs)==RE_GUEST_ELF32_PROVIDER_E_RANGE);
     assert(fm==0&&fs==0&&count==0&&memcmp(out,before,sizeof(out))==0);
+    a[0].value=0x100u;
+    memset(a[0].name,'x',sizeof(a[0].name));
+    assert(re_guest_elf32_collect_providers(modules,2,out,8,&count,&fm,&fs)==RE_GUEST_ELF32_PROVIDER_E_SYMBOL);
+    assert(fm==0&&fs==0&&count==0&&memcmp(out,before,sizeof(out))==0);
     puts("Guest ELF32 provider catalog tests: PASS");
     return 0;
 }
