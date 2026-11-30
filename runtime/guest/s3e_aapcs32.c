@@ -1,4 +1,5 @@
 #include "s3e_aapcs32.h"
+#include <string.h>
 
 static uint32_t load_le32(const uint8_t *p) {
     return (uint32_t)p[0] |
