@@ -382,6 +382,10 @@ fi
   app/src/main/cpp/re_s3e_file_api_audit.c app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_re_s3e_file_bridge_dispatch_dtrz
 
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_trampoline.c \
+  runtime/guest/re_guest_trampoline.c \
+  -o build/host-tests/test_re_guest_trampoline
+
 for test in build/host-tests/test_*; do
   echo "RUN $test"
   "$test"
