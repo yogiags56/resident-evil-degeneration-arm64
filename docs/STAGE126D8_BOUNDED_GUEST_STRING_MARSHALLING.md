@@ -11,12 +11,12 @@ Add bounded NUL-terminated C-string copying to the AAPCS32 cursor. The helper ac
 - Reject a null guest pointer with a dedicated status.
 - Reject inaccessible bytes, address overflow, and unterminated strings.
 - Restore cursor position on all failure paths.
-- Clear destination[0] on failure so partial data is not mistaken for a valid string.
+- Keep the destination unchanged on validation failure by scanning first and copying only after the terminator and complete readable span are confirmed.
 
 ## Safety and limitations
 - Bounds must come from trusted import/prototype metadata, never guest-controlled lengths.
 - The destination capacity must be at least the scan bound.
-- On failure only destination[0] is cleared; remaining bytes may contain partial data and must not be consumed.
+- Destination contents remain unchanged on validation failures.
 - Guest mappings and bytes must remain stable during the call; concurrent mutation synchronization is not provided.
 - No nested pointers, structure conversion, UTF conversion, callbacks, or host import invocation.
 
