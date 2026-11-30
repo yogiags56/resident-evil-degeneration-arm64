@@ -12,6 +12,7 @@ extern "C" {
 
 #define RE_GUEST_DL_PROVIDER_MAX 16u
 #define RE_GUEST_DL_PROVIDER_MAX_SYMBOLS 16384u
+#define RE_GUEST_DL_PROVIDER_CATALOG_MAGIC 0x44504331u
 
 typedef struct {
     const char *soname;
@@ -29,6 +30,7 @@ typedef struct {
 typedef struct {
     REGUESTDLProviderEntry entries[RE_GUEST_DL_PROVIDER_MAX];
     size_t count;
+    uint32_t lifecycle_magic;
 } REGUESTDLProviderCatalog;
 
 typedef enum {
@@ -46,7 +48,8 @@ typedef enum {
  * Build an immutable, caller-owned catalog of already-verified guest exports.
  * Source arrays and their strings must outlive the catalog and any open
  * REGUESTDLBridge handles that use it. Initialization is transactional and
- * refuses replacement while any provider entry has open references.
+ * refuses replacement while any provider entry has open references. The
+ * catalog storage must be zero-initialized before its first init call.
  */
 REGUESTDLProviderStatus re_guest_dl_provider_catalog_init(
     REGUESTDLProviderCatalog *catalog,
