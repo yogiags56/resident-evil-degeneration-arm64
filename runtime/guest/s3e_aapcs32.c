@@ -35,13 +35,20 @@ S3EAAPCS32Status s3e_aapcs32_cursor_copy_out(S3EAAPCS32Cursor*c,REGUESTMEMBUS*b,
  if(m!=RE_GUEST_MEM_OK){c->next_word=saved;return S3E_AAPCS32_E_MEMORY;}memcpy(h,s,n);return S3E_AAPCS32_OK;
 }
 S3EAAPCS32Status s3e_aapcs32_cursor_copy_cstr(S3EAAPCS32Cursor*c,const REGUESTMEMBUS*b,char*d,size_t cap,size_t max){
- uint32_t saved,p;size_t i;uint8_t v;REGUESTMEMStatus ms;S3EAAPCS32Status s;
+ uint32_t saved,p;size_t i;uint8_t v;void*host=NULL;REGUESTMEMStatus ms;S3EAAPCS32Status s;
  if(!c||!c->frame||!b||!b->memory||!d||!cap||!max||max>cap)return S3E_AAPCS32_E_ARGUMENT;
  saved=c->next_word;s=s3e_aapcs32_cursor_u32(c,&p);if(s!=S3E_AAPCS32_OK)return s;
- if(!p){c->next_word=saved;d[0]='\0';return S3E_AAPCS32_E_NULL_POINTER;}
- for(i=0;i<max;i++){if(i>(size_t)(UINT32_MAX-p)){c->next_word=saved;d[0]='\0';return S3E_AAPCS32_E_MEMORY;}
-  ms=re_guest_memory_read8(b,p+(uint32_t)i,&v);if(ms!=RE_GUEST_MEM_OK){c->next_word=saved;d[0]='\0';return S3E_AAPCS32_E_MEMORY;}
-  d[i]=(char)v;if(v==0)return S3E_AAPCS32_OK;
+ if(!p){c->next_word=saved;return S3E_AAPCS32_E_NULL_POINTER;}
+ for(i=0;i<max;i++){
+  if(i>(size_t)(UINT32_MAX-p)){c->next_word=saved;return S3E_AAPCS32_E_MEMORY;}
+  ms=re_guest_memory_read8(b,p+(uint32_t)i,&v);
+  if(ms!=RE_GUEST_MEM_OK){c->next_word=saved;return S3E_AAPCS32_E_MEMORY;}
+  if(v==0){
+   ms=re_guest_memory_resolve(b->memory,p,i+1u,RE_GUEST_MEM_READ,&host);
+   if(ms!=RE_GUEST_MEM_OK){c->next_word=saved;return S3E_AAPCS32_E_MEMORY;}
+   memcpy(d,host,i+1u);
+   return S3E_AAPCS32_OK;
+  }
  }
- c->next_word=saved;d[0]='\0';return S3E_AAPCS32_E_STRING_UNTERMINATED;
+ c->next_word=saved;return S3E_AAPCS32_E_STRING_UNTERMINATED;
 }
