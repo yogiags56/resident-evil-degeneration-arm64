@@ -54,6 +54,14 @@ int main(void) {
     assert(re_guest_dl_provider_catalog_symbol_callback(
         handle, "eglSwapBuffers", &address, &catalog) != 0);
     assert(address == 0u);
+    before = catalog;
+    memcpy(storage_before, storage, sizeof(storage));
+    assert(re_guest_dl_provider_catalog_init_from_elf32(
+        &catalog, modules, 2u, storage, 3u, &count,
+        &failed_module, &failed_symbol) == RE_GUEST_DL_PROVIDER_E_BUSY);
+    assert(count == 0u);
+    assert(memcmp(&catalog, &before, sizeof(catalog)) == 0);
+    assert(memcmp(storage, storage_before, sizeof(storage)) == 0);
     assert(re_guest_dl_provider_catalog_close_callback(handle, &catalog) == 0);
 
     before = catalog;
