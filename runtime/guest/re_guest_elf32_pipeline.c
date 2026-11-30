@@ -60,7 +60,8 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
     if(!memory||!modules||!count||count>RE_GUEST_ELF32_MAX_MODULES||
        !root_name||!root_name[0]||!result||
        (!provider_scratch&&provider_capacity))
-        return RE_GUEST_ELF32_PIPELINE_E_ARGUMENT;
+        return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
+            RE_GUEST_ELF32_PIPELINE_E_ARGUMENT,0,0,0);
 
     /* Decode every candidate once. The caller owns all input and scratch memory. */
     for(size_t i=0;i<count;i++) {
