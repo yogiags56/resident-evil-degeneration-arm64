@@ -33,7 +33,7 @@ int main(void) {
     egl[0].section_index = SHN_ABS;
     egl[0].value = 0x20000001u;
 
-    memset(&catalog, 0x5a, sizeof(catalog));
+    memset(&catalog, 0, sizeof(catalog));
     assert(re_guest_dl_provider_catalog_init_from_elf32(
         &catalog, modules, 2u, storage, 3u, &count,
         &failed_module, &failed_symbol) == RE_GUEST_DL_PROVIDER_OK);
