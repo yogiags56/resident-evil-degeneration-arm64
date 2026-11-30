@@ -5,9 +5,9 @@
 #define ABS 0xfff1u
 #define COMMON 0xfff2u
 int main(void) {
-    REGUESTELF32LINKSYMBOL a[10]={0},b[2]={0};
+    REGUESTELF32LINKSYMBOL a[11]={0},b[2]={0};
     REGUESTELF32PROVIDERMODULE modules[2]={
-        {"libfirst.so",a,10,0x100000},
+        {"libfirst.so",a,11,0x100000},
         {"libsecond.so",b,2,0x200000}
     };
     REGUESTSYMBOL out[8],before[8];
@@ -34,6 +34,9 @@ int main(void) {
     strcpy(a[9].name,"common");a[9].binding=RE_GUEST_STB_GLOBAL;
     a[9].visibility=RE_GUEST_STV_DEFAULT;a[9].section_index=COMMON;
     a[9].value=0x900;
+    strcpy(a[10].name,"file_symbol");a[10].binding=RE_GUEST_STB_GLOBAL;
+    a[10].visibility=RE_GUEST_STV_DEFAULT;a[10].section_index=1;
+    a[10].type=4;a[10].value=0xa00;
     strcpy(b[0].name,"second");b[0].binding=RE_GUEST_STB_GLOBAL;
     b[0].visibility=RE_GUEST_STV_DEFAULT;b[0].section_index=1;b[0].value=0x80;
     strcpy(b[1].name,"weak");b[1].binding=RE_GUEST_STB_WEAK;
@@ -50,6 +53,7 @@ int main(void) {
     for(size_t i=0;i<count;i++) {
         assert(strcmp(out[i].name,"ifunc")!=0);
         assert(strcmp(out[i].name,"common")!=0);
+        assert(strcmp(out[i].name,"file_symbol")!=0);
     }
     assert(!strcmp(out[0].version_library,"libfirst.so"));
     memcpy(before,out,sizeof(out));
