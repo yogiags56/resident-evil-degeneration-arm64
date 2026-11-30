@@ -76,6 +76,10 @@ int main(void){
    provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==
    RE_GUEST_ELF32_PIPELINE_E_METADATA);
  assert(workspace.pending.module_count==0&&workspace.loaded.module_count==0);
+ assert(workspace.pending.graph.order_count==0);
+ assert(workspace.desc[0].soname==NULL&&workspace.needed_names[0][0]==NULL);
+ assert(workspace.provider_modules[0].symbols==NULL);
+ assert(workspace.batch[0].request==NULL&&workspace.requests[0].elf_bytes==NULL);
  assert(result.module_count==0&&re_guest_memory_region_count(&memory)==4);
  puts("Guest ELF32 unified multi-module pipeline tests: PASS");
  return 0;
