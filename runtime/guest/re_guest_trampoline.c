@@ -36,7 +36,9 @@ REGUESTTRAMPOLINEStatus re_guest_trampoline_publish(
   ops->release(ops->context,token,base,code_size);
   return RE_GUEST_TRAMPOLINE_E_BACKEND;
  }
- t->token=token;t->guest_base=base;t->size=code_size;t->sealed=1u;
+ t->token=token;t->guest_base=base;
+ t->guest_function_pointer=(uint32_t)entry|(thumb?1u:0u);
+ t->size=code_size;t->sealed=1u;
  return RE_GUEST_TRAMPOLINE_OK;
 }
 REGUESTTRAMPOLINEStatus re_guest_trampoline_acquire(
@@ -45,11 +47,8 @@ REGUESTTRAMPOLINEStatus re_guest_trampoline_acquire(
  if(!t||!function_pointer) return RE_GUEST_TRAMPOLINE_E_ARGUMENT;
  if(!t->sealed||!t->token||!t->size) return RE_GUEST_TRAMPOLINE_E_STATE;
  if(t->active_calls==UINT32_MAX) return RE_GUEST_TRAMPOLINE_E_BUSY;
- /* The backend's entry offset is encoded in guest_base by publishing an
-    allocation whose base is the entry point. This API therefore requires
-    entry_offset zero for now; enforced in publish below. */
  t->active_calls++;
- *function_pointer=t->guest_base;
+ *function_pointer=t->guest_function_pointer;
  return RE_GUEST_TRAMPOLINE_OK;
 }
 REGUESTTRAMPOLINEStatus re_guest_trampoline_release_call(REGUESTTRAMPOLINE *t) {
