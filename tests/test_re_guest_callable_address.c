@@ -46,7 +46,7 @@ int main(void) {
         &callable) == RE_GUEST_CALLABLE_E_ARGUMENT);
     assert(re_guest_callable_address_validate(&memory, 0x4000u,
         &callable) == RE_GUEST_CALLABLE_E_MAPPING);
-    assert(re_guest_callable_address_validate(&memory, 0x103fu,
+    assert(re_guest_callable_address_validate(&memory, 0x1041u,
         &callable) == RE_GUEST_CALLABLE_E_MAPPING);
 
     /* Failure clears the output so stale callable state cannot escape. */
