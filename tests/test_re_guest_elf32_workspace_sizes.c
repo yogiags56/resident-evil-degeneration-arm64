@@ -40,7 +40,7 @@ int main(void) {
     printf("pointer_bytes=%zu size_t_bytes=%zu\n",sizeof(void *),sizeof(size_t));
     printf("pipeline_module=%zu\n",sizeof(REGUESTELF32PIPELINEMODULE));
     printf("pipeline_result=%zu\n",sizeof(REGUESTELF32PIPELINERESULT));
-    printf("pipeline_workspace=%zu\\n",sizeof(REGUESTELF32PIPELINEWORKSPACE));
+    printf("pipeline_workspace=%zu\n",sizeof(REGUESTELF32PIPELINEWORKSPACE));
     printf("batch_result=%zu\n",sizeof(REGUESTELF32BATCHRESULT));
     printf("module_graph=%zu\n",sizeof(REGUESTELF32MODULEGRAPH));
     printf("module_session=%zu\n",sizeof(REGUESTMODULESESSION));
