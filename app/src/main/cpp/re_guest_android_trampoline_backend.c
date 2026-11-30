@@ -1,3 +1,4 @@
+#define _GNU_SOURCE
 #include "re_guest_android_trampoline_backend.h"
 #include <stdint.h>
 #include <stdlib.h>
