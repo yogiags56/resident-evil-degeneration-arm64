@@ -36,3 +36,34 @@ S3EAAPCS32Status s3e_aapcs32_arg_u64_even(const S3EAAPCS32Frame *f,
     *out = ((uint64_t)hi << 32) | lo;
     return S3E_AAPCS32_OK;
 }
+
+S3EAAPCS32Status s3e_aapcs32_cursor_init(S3EAAPCS32Cursor *cursor,
+                                         const S3EAAPCS32Frame *frame) {
+    if (!cursor || !frame) return S3E_AAPCS32_E_ARGUMENT;
+    cursor->frame = frame;
+    cursor->next_word = 0u;
+    return S3E_AAPCS32_OK;
+}
+S3EAAPCS32Status s3e_aapcs32_cursor_u32(S3EAAPCS32Cursor *cursor,
+                                        uint32_t *out) {
+    S3EAAPCS32Status status;
+    if (!cursor || !cursor->frame || !out) return S3E_AAPCS32_E_ARGUMENT;
+    status = s3e_aapcs32_arg_word(cursor->frame, cursor->next_word, out);
+    if (status != S3E_AAPCS32_OK) return status;
+    if (cursor->next_word == UINT32_MAX) return S3E_AAPCS32_E_STACK;
+    cursor->next_word++;
+    return S3E_AAPCS32_OK;
+}
+S3EAAPCS32Status s3e_aapcs32_cursor_u64(S3EAAPCS32Cursor *cursor,
+                                        uint64_t *out) {
+    S3EAAPCS32Status status;
+    uint32_t aligned;
+    if (!cursor || !cursor->frame || !out) return S3E_AAPCS32_E_ARGUMENT;
+    if (cursor->next_word == UINT32_MAX) return S3E_AAPCS32_E_STACK;
+    aligned = (cursor->next_word + 1u) & ~1u;
+    status = s3e_aapcs32_arg_u64_even(cursor->frame, aligned, out);
+    if (status != S3E_AAPCS32_OK) return status;
+    if (aligned > UINT32_MAX - 2u) return S3E_AAPCS32_E_STACK;
+    cursor->next_word = aligned + 2u;
+    return S3E_AAPCS32_OK;
+}
