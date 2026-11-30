@@ -37,7 +37,8 @@ REGUESTDLProviderStatus re_guest_dl_provider_catalog_init(
     if (failed_source) *failed_source = source_count;
     if (!catalog || !sources || !source_count)
         return RE_GUEST_DL_PROVIDER_E_ARGUMENT;
-    if (catalog->count <= RE_GUEST_DL_PROVIDER_MAX) {
+    if (catalog->lifecycle_magic == RE_GUEST_DL_PROVIDER_CATALOG_MAGIC &&
+        catalog->count <= RE_GUEST_DL_PROVIDER_MAX) {
         for (size_t i = 0; i < catalog->count; ++i) {
             if (catalog->entries[i].open_references != 0u)
                 return RE_GUEST_DL_PROVIDER_E_BUSY;
@@ -75,6 +76,7 @@ REGUESTDLProviderStatus re_guest_dl_provider_catalog_init(
         pending.entries[i].symbol_count = source->symbol_count;
     }
     pending.count = source_count;
+    pending.lifecycle_magic = RE_GUEST_DL_PROVIDER_CATALOG_MAGIC;
     *catalog = pending;
     return RE_GUEST_DL_PROVIDER_OK;
 }
@@ -84,7 +86,9 @@ int re_guest_dl_provider_catalog_open_callback(
     REGUESTDLProviderCatalog *catalog = (REGUESTDLProviderCatalog *)user;
     (void)flags;
     if (native_handle) *native_handle = (uintptr_t)0;
-    if (!catalog || !native_handle || !valid_soname(path)) return -1;
+    if (!catalog || catalog->lifecycle_magic != RE_GUEST_DL_PROVIDER_CATALOG_MAGIC ||
+        catalog->count > RE_GUEST_DL_PROVIDER_MAX || !native_handle ||
+        !valid_soname(path)) return -1;
     for (size_t i = 0; i < catalog->count; ++i) {
         REGUESTDLProviderEntry *entry = &catalog->entries[i];
         if (strcmp(entry->soname, path) != 0) continue;
@@ -104,7 +108,8 @@ int re_guest_dl_provider_catalog_symbol_callback(
     REGUESTSYMBOLREQUEST request;
     REGUESTSYMBOLRESULT result;
     if (guest_address) *guest_address = 0;
-    if (!catalog || !guest_address || !name || !name[0] ||
+    if (!catalog || catalog->lifecycle_magic != RE_GUEST_DL_PROVIDER_CATALOG_MAGIC ||
+        catalog->count > RE_GUEST_DL_PROVIDER_MAX || !guest_address || !name || !name[0] ||
         strlen(name) >= RE_GUEST_DL_SYMBOL_CAP ||
         native_handle == (uintptr_t)0 ||
         native_handle > (uintptr_t)catalog->count)
@@ -128,7 +133,8 @@ int re_guest_dl_provider_catalog_close_callback(
     uintptr_t native_handle, void *user) {
     REGUESTDLProviderCatalog *catalog = (REGUESTDLProviderCatalog *)user;
     REGUESTDLProviderEntry *entry;
-    if (!catalog || native_handle == (uintptr_t)0 ||
+    if (!catalog || catalog->lifecycle_magic != RE_GUEST_DL_PROVIDER_CATALOG_MAGIC ||
+        catalog->count > RE_GUEST_DL_PROVIDER_MAX || native_handle == (uintptr_t)0 ||
         native_handle > (uintptr_t)catalog->count)
         return -1;
     entry = &catalog->entries[(size_t)native_handle - 1u];
