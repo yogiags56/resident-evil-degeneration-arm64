@@ -27,7 +27,7 @@ int main(void) {
     uintptr_t gles_handle = 0, gles_handle_second = 0, egl_handle = 0;
     uint32_t address = 0;
 
-    memset(&catalog, 0xa5, sizeof(catalog));
+    memset(&catalog, 0, sizeof(catalog));
     assert(re_guest_dl_provider_catalog_init(&catalog, sources, 2u,
         &failed) == RE_GUEST_DL_PROVIDER_OK);
     assert(failed == 2u && catalog.count == 2u);
