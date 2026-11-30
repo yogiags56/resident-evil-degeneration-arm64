@@ -18,6 +18,7 @@ typedef enum {
 typedef struct {
  void *token;
  uint32_t guest_base;
+ uint32_t guest_function_pointer;
  size_t size;
  uint32_t active_calls;
  uint8_t sealed;
