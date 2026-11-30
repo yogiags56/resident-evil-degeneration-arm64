@@ -73,6 +73,15 @@ int main(void){
  assert(session.state==RE_GUEST_SESSION_READY);
  module.elf_bytes=session.materialized.modules[0].bytes;
  module.elf_size=session.materialized.modules[0].size;
+ /* Exact inventory reaches the pipeline; missing segment buffers force a
+  * controlled pipeline failure without transitioning READY to LOADED. */
+ assert(re_guest_module_session_load_with_workspace(&session,&memory,&module,1u,
+     "libfoo.so",provider_scratch,1u,&workspace,&pipeline_result,
+     &failed,&line,&inner_status)==RE_GUEST_SESSION_LOAD_E_PIPELINE);
+ assert(session.state==RE_GUEST_SESSION_READY);
+ assert(workspace.pending.module_count==0u&&workspace.loaded.module_count==0u);
+ assert(pipeline_result.module_count==0u);
+ assert(re_guest_memory_region_count(&memory)==0u);
  re_guest_module_session_release(&session);
  assert(session.state==RE_GUEST_SESSION_EMPTY&&session.materialized.module_count==0u);
  puts("Guest module session lifecycle tests: PASS");
