@@ -61,6 +61,18 @@ int main(void){
    RE_GUEST_ELF32_PIPELINE_E_METADATA);
  assert(workspace.pending.module_count==0&&workspace.loaded.module_count==0);
  assert(result.module_count==0&&re_guest_memory_region_count(&memory)==0);
+ /* Fail after graph/provider collection but before mapping: relocation output
+  * capacity is deliberately too small. The complete workspace must reset. */
+ modules[0].prepared_relocation_capacity=0u;
+ assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"game.so",
+   provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==
+   RE_GUEST_ELF32_PIPELINE_E_RELOCATION);
+ assert(workspace.pending.module_count==0&&workspace.pending.graph.order_count==0);
+ assert(workspace.provider_modules[0].symbols==NULL);
+ assert(workspace.desc[0].soname==NULL&&workspace.needed_names[0][0]==NULL);
+ assert(workspace.loaded.module_count==0&&result.module_count==0);
+ assert(re_guest_memory_region_count(&memory)==0);
+ modules[0].prepared_relocation_capacity=4u;
  assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"game.so",
    provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==RE_GUEST_ELF32_PIPELINE_OK);
  assert(result.module_count==2&&result.provider_count==1&&result.root_module_index==0);
