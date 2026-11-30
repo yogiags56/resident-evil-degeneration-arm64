@@ -37,6 +37,12 @@ REGUESTDLProviderStatus re_guest_dl_provider_catalog_init(
     if (failed_source) *failed_source = source_count;
     if (!catalog || !sources || !source_count)
         return RE_GUEST_DL_PROVIDER_E_ARGUMENT;
+    if (catalog->count <= RE_GUEST_DL_PROVIDER_MAX) {
+        for (size_t i = 0; i < catalog->count; ++i) {
+            if (catalog->entries[i].open_references != 0u)
+                return RE_GUEST_DL_PROVIDER_E_BUSY;
+        }
+    }
     if (source_count > RE_GUEST_DL_PROVIDER_MAX)
         return RE_GUEST_DL_PROVIDER_E_CAPACITY;
 
