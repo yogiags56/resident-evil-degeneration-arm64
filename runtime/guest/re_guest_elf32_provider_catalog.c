@@ -35,9 +35,11 @@ REGUESTELF32PROVIDERStatus re_guest_elf32_collect_providers(
                 if(failed_symbol)*failed_symbol=j;
                 return RE_GUEST_ELF32_PROVIDER_E_SYMBOL;
             }
-            if(s->section_index==SHN_UNDEF||s->binding==RE_GUEST_STB_LOCAL||
+            if(s->section_index==SHN_UNDEF||
+               (s->section_index>=0xff00u&&s->section_index!=SHN_ABS)||
+               s->binding==RE_GUEST_STB_LOCAL||
                (s->visibility!=RE_GUEST_STV_DEFAULT&&s->visibility!=RE_GUEST_STV_PROTECTED)||
-               (s->type==STT_TLS||s->type==STT_GNU_IFUNC)||!s->name[0])continue;
+               s->type==STT_TLS||s->type==STT_GNU_IFUNC||!s->name[0])continue;
             if(s->binding!=RE_GUEST_STB_GLOBAL&&s->binding!=RE_GUEST_STB_WEAK)continue;
             value=s->value;
             if(s->section_index!=SHN_ABS)value+=m->load_bias;
