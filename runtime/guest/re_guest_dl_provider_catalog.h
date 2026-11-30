@@ -38,13 +38,15 @@ typedef enum {
     RE_GUEST_DL_PROVIDER_E_NAME = -922,
     RE_GUEST_DL_PROVIDER_E_SYMBOL = -923,
     RE_GUEST_DL_PROVIDER_E_ELF32 = -924,
-    RE_GUEST_DL_PROVIDER_E_MEMORY = -925
+    RE_GUEST_DL_PROVIDER_E_MEMORY = -925,
+    RE_GUEST_DL_PROVIDER_E_BUSY = -926
 } REGUESTDLProviderStatus;
 
 /*
  * Build an immutable, caller-owned catalog of already-verified guest exports.
  * Source arrays and their strings must outlive the catalog and any open
- * REGUESTDLBridge handles that use it. Initialization is transactional.
+ * REGUESTDLBridge handles that use it. Initialization is transactional and
+ * refuses replacement while any provider entry has open references.
  */
 REGUESTDLProviderStatus re_guest_dl_provider_catalog_init(
     REGUESTDLProviderCatalog *catalog,
