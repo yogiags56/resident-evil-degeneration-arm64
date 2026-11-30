@@ -67,3 +67,57 @@ S3EAAPCS32Status s3e_aapcs32_cursor_u64(S3EAAPCS32Cursor *cursor,
     cursor->next_word = aligned + 2u;
     return S3E_AAPCS32_OK;
 }
+
+static int valid_buffer_alignment(uint32_t alignment) {
+    return alignment==1u||alignment==2u||alignment==4u||alignment==8u;
+}
+S3EAAPCS32Status s3e_aapcs32_cursor_copy_in(
+    S3EAAPCS32Cursor *cursor,const REGUESTMEMBUS *bus,
+    void *destination,size_t length,uint32_t alignment) {
+    uint32_t saved,address;
+    void *host=NULL;
+    REGUESTMEMStatus ms;
+    if(!cursor||!cursor->frame||!bus||!bus->memory||
+       !destination||!length||!valid_buffer_alignment(alignment))
+        return S3E_AAPCS32_E_ARGUMENT;
+    saved=cursor->next_word;
+    if(s3e_aapcs32_cursor_u32(cursor,&address)!=S3E_AAPCS32_OK)
+        return S3E_AAPCS32_E_STACK;
+    if(!address||(address&(alignment-1u))) {
+        cursor->next_word=saved;
+        return S3E_AAPCS32_E_ALIGNMENT;
+    }
+    ms=re_guest_memory_resolve(bus->memory,address,length,
+        RE_GUEST_MEM_READ,&host);
+    if(ms!=RE_GUEST_MEM_OK) {
+        cursor->next_word=saved;
+        return S3E_AAPCS32_E_STACK;
+    }
+    memcpy(destination,host,length);
+    return S3E_AAPCS32_OK;
+}
+S3EAAPCS32Status s3e_aapcs32_cursor_copy_out(
+    S3EAAPCS32Cursor *cursor,REGUESTMEMBUS *bus,
+    const void *source,size_t length,uint32_t alignment) {
+    uint32_t saved,address;
+    void *host=NULL;
+    REGUESTMEMStatus ms;
+    if(!cursor||!cursor->frame||!bus||!bus->memory||
+       !source||!length||!valid_buffer_alignment(alignment))
+        return S3E_AAPCS32_E_ARGUMENT;
+    saved=cursor->next_word;
+    if(s3e_aapcs32_cursor_u32(cursor,&address)!=S3E_AAPCS32_OK)
+        return S3E_AAPCS32_E_STACK;
+    if(!address||(address&(alignment-1u))) {
+        cursor->next_word=saved;
+        return S3E_AAPCS32_E_ALIGNMENT;
+    }
+    ms=re_guest_memory_resolve(bus->memory,address,length,
+        RE_GUEST_MEM_WRITE,&host);
+    if(ms!=RE_GUEST_MEM_OK) {
+        cursor->next_word=saved;
+        return S3E_AAPCS32_E_STACK;
+    }
+    memcpy(host,source,length);
+    return S3E_AAPCS32_OK;
+}
