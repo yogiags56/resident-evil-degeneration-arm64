@@ -3,46 +3,34 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
-int main(void) {
-    REGUESTMEMORY memory;
-    REGUESTMEMBUS bus;
-    uint8_t readonly[8]={1,2,3,4,5,6,7,8};
-    uint8_t writable[8]={0};
-    uint8_t out[4]={0},in[4]={9,8,7,6};
-    S3EAAPCS32Frame frame={{0x1000u,0,0,0},0x2000u,NULL,0};
-    S3EAAPCS32Cursor cursor;
-    re_guest_memory_init(&memory);
-    assert(re_guest_memory_map(&memory,0x1000u,sizeof(readonly),readonly,
-        RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);
-    assert(re_guest_memory_map(&memory,0x2000u,sizeof(writable),writable,
-        RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE)==RE_GUEST_MEM_OK);
-    re_guest_memory_bus_init(&bus,&memory);
-
-    assert(s3e_aapcs32_cursor_init(&cursor,&frame)==S3E_AAPCS32_OK);
-    assert(s3e_aapcs32_cursor_copy_in(&cursor,&bus,out,sizeof(out),4u)==S3E_AAPCS32_OK);
-    assert(memcmp(out,readonly,sizeof(out))==0&&cursor.next_word==1u);
-
-    frame.r[0]=0x2000u;
-    assert(s3e_aapcs32_cursor_init(&cursor,&frame)==S3E_AAPCS32_OK);
-    assert(s3e_aapcs32_cursor_copy_out(&cursor,&bus,in,sizeof(in),4u)==S3E_AAPCS32_OK);
-    assert(memcmp(writable,in,sizeof(in))==0&&cursor.next_word==1u);
-
-    frame.r[0]=0x1000u;
-    assert(s3e_aapcs32_cursor_init(&cursor,&frame)==S3E_AAPCS32_OK);
-    assert(s3e_aapcs32_cursor_copy_out(&cursor,&bus,in,sizeof(in),4u)==S3E_AAPCS32_E_MEMORY);
-    assert(cursor.next_word==0u);
-
-    frame.r[0]=0x1001u;
-    assert(s3e_aapcs32_cursor_init(&cursor,&frame)==S3E_AAPCS32_OK);
-    assert(s3e_aapcs32_cursor_copy_in(&cursor,&bus,out,sizeof(out),4u)==S3E_AAPCS32_E_ALIGNMENT);
-    assert(cursor.next_word==0u);
-
-    frame.r[0]=0xfffffffcu;
-    assert(s3e_aapcs32_cursor_init(&cursor,&frame)==S3E_AAPCS32_OK);
-    assert(s3e_aapcs32_cursor_copy_in(&cursor,&bus,out,sizeof(out),4u)==S3E_AAPCS32_E_MEMORY);
-    assert(cursor.next_word==0u);
-
-    assert(s3e_aapcs32_cursor_copy_in(&cursor,&bus,out,sizeof(out),3u)==S3E_AAPCS32_E_ARGUMENT);
-    puts("AAPCS32 guest buffer marshalling tests: PASS");
-    return 0;
+int main(void){
+ REGUESTMEMORY m;REGUESTMEMBUS b;uint8_t g[16]={'h','e','l','l','o',0,'x','x','x','x','x','x','x','x','x','x'};
+ uint8_t ro[8]={1,2,3,4,5,6,7,8},rw[8]={0},out[4]={0},in[4]={9,8,7,6};char str[8];
+ S3EAAPCS32Frame f={{0x3000u,0,0,0},0x4000u,NULL,0};S3EAAPCS32Cursor c;
+ re_guest_memory_init(&m);assert(re_guest_memory_map(&m,0x1000u,8,ro,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);
+ assert(re_guest_memory_map(&m,0x2000u,8,rw,RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE)==RE_GUEST_MEM_OK);
+ assert(re_guest_memory_map(&m,0x3000u,16,g,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);re_guest_memory_bus_init(&b,&m);
+ assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_OK);assert(!strcmp(str,"hello")&&c.next_word==1);
+ f.r[0]=0x3006u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);memset(str,'Q',sizeof(str));
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),4)==S3E_AAPCS32_E_STRING_UNTERMINATED);assert(str[0]=='Q'&&c.next_word==0);
+ f.r[0]=0;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_NULL_POINTER);assert(str[0]=='Q'&&c.next_word==0);
+ f.r[0]=0x3000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,4,5)==S3E_AAPCS32_E_ARGUMENT);assert(c.next_word==0);
+ f.r[0]=0xfffffffcu;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_MEMORY);assert(str[0]=='Q'&&c.next_word==0);
+ f.r[0]=0x4000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);memset(str,'Q',sizeof(str));
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_MEMORY);
+ assert(str[0]=='Q'&&c.next_word==0);
+ f.r[0]=0x1000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_in(&c,&b,out,4,4)==S3E_AAPCS32_OK&&memcmp(out,ro,4)==0);
+ f.r[0]=0x2000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_out(&c,&b,in,4,4)==S3E_AAPCS32_OK&&memcmp(rw,in,4)==0);
+ f.r[0]=0x1000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_out(&c,&b,in,4,4)==S3E_AAPCS32_E_MEMORY&&c.next_word==0);
+ f.r[0]=0x1001u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
+ assert(s3e_aapcs32_cursor_copy_in(&c,&b,out,4,4)==S3E_AAPCS32_E_ALIGNMENT&&c.next_word==0);
+ assert(s3e_aapcs32_cursor_copy_in(&c,&b,out,4,3)==S3E_AAPCS32_E_ARGUMENT);
+ puts("AAPCS32 guest buffer and bounded string marshalling tests: PASS");return 0;
 }

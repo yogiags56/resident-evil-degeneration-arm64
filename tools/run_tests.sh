@@ -217,6 +217,7 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
   -o build/host-tests/test_re_guest_cpu_transfer
 "$CC" "${CFLAGS[@]}" tests/test_s3e_aapcs32_cursor.c runtime/guest/s3e_aapcs32.c \
+  runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
   -o build/host-tests/test_s3e_aapcs32_cursor
 "$CC" "${CFLAGS[@]}" tests/test_s3e_aapcs32_buffer.c \
   runtime/guest/s3e_aapcs32.c runtime/guest/re_guest_memory.c \
