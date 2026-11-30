@@ -13,13 +13,13 @@ int main(void){
  assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
  assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_OK);assert(!strcmp(str,"hello")&&c.next_word==1);
  f.r[0]=0x3006u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);memset(str,'Q',sizeof(str));
- assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),4)==S3E_AAPCS32_E_STRING_UNTERMINATED);assert(str[0]=='\\0'&&c.next_word==0);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),4)==S3E_AAPCS32_E_STRING_UNTERMINATED);assert(str[0]=='\0'&&c.next_word==0);
  f.r[0]=0;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
- assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_NULL_POINTER);assert(str[0]=='\\0'&&c.next_word==0);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_NULL_POINTER);assert(str[0]=='\0'&&c.next_word==0);
  f.r[0]=0x3000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
  assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,4,5)==S3E_AAPCS32_E_ARGUMENT);assert(c.next_word==0);
  f.r[0]=0xfffffffcu;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
- assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_MEMORY);assert(str[0]=='\\0'&&c.next_word==0);
+ assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_E_MEMORY);assert(str[0]=='\0'&&c.next_word==0);
  f.r[0]=0x1000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
  assert(s3e_aapcs32_cursor_copy_in(&c,&b,out,4,4)==S3E_AAPCS32_OK&&memcmp(out,ro,4)==0);
  f.r[0]=0x2000u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
