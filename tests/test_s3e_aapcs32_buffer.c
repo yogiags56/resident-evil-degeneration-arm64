@@ -5,11 +5,14 @@
 #include <string.h>
 int main(void){
  REGUESTMEMORY m;REGUESTMEMBUS b;uint8_t g[16]={'h','e','l','l','o',0,'x','x','x','x','x','x','x','x','x','x'};
- uint8_t ro[8]={1,2,3,4,5,6,7,8},rw[8]={0},out[4]={0},in[4]={9,8,7,6};\n uint8_t guest_struct[12]={0x11,0,0,0,0,0x20,0,0,0,0,0,0},struct_copy[12];char str[8];\n S3EAAPCS32PointerField ptrs[2]={{4u,4u,RE_GUEST_MEM_READ,4u,0u},{8u,4u,RE_GUEST_MEM_READ,1u,1u}};
+ uint8_t ro[8]={1,2,3,4,5,6,7,8},rw[8]={0},out[4]={0},in[4]={9,8,7,6};
+ uint8_t guest_struct[12]={0x11,0,0,0,0,0x20,0,0,0,0,0,0},struct_copy[12];char str[8];
+ S3EAAPCS32PointerField ptrs[2]={{4u,4u,RE_GUEST_MEM_READ,4u,0u},{8u,4u,RE_GUEST_MEM_READ,1u,1u}};
  S3EAAPCS32Frame f={{0x3000u,0,0,0},0x4000u,NULL,0};S3EAAPCS32Cursor c;
  re_guest_memory_init(&m);assert(re_guest_memory_map(&m,0x1000u,8,ro,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);
  assert(re_guest_memory_map(&m,0x2000u,8,rw,RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE)==RE_GUEST_MEM_OK);
- assert(re_guest_memory_map(&m,0x3000u,16,g,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);\n assert(re_guest_memory_map(&m,0x5000u,sizeof(guest_struct),guest_struct,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);re_guest_memory_bus_init(&b,&m);
+ assert(re_guest_memory_map(&m,0x3000u,16,g,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);
+ assert(re_guest_memory_map(&m,0x5000u,sizeof(guest_struct),guest_struct,RE_GUEST_MEM_READ)==RE_GUEST_MEM_OK);re_guest_memory_bus_init(&b,&m);
  assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);
  assert(s3e_aapcs32_cursor_copy_cstr(&c,&b,str,sizeof(str),8)==S3E_AAPCS32_OK);assert(!strcmp(str,"hello")&&c.next_word==1);
  f.r[0]=0x3006u;assert(s3e_aapcs32_cursor_init(&c,&f)==S3E_AAPCS32_OK);memset(str,'Q',sizeof(str));
