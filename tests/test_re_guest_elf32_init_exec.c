@@ -20,6 +20,28 @@ int main(void){
    0x3200,0x6ffff000,trampoline,16,&state,&result)==RE_GUEST_ELF32_INIT_EXEC_OK);
  assert(result.completed_calls==1&&result.total_steps==3&&result.runtime_status==RE_RUNTIME_OK);
  assert(state.return_count==1&&!state.active&&!state.completed);
+ /* Preflight rejects a bad later entry before the first call executes. */
+ {
+   REGUESTELF32INITCALL calls[2]={call,{0x2001,0,RE_GUEST_ELF32_INIT_KIND_INIT_ARRAY,1}};
+   uint64_t returns=state.return_count;
+   assert(re_guest_elf32_execute_init_sequence(&memory,&bus,&imports,calls,2,
+     0x3200,0x6ffff000,trampoline,16,&state,&result)==RE_GUEST_ELF32_INIT_EXEC_E_ENTRY);
+   assert(state.return_count==returns&&!state.active);
+ }
+ {
+   REGUESTELF32INITCALL bad=call;
+   bad.kind=99;
+   assert(re_guest_elf32_execute_init_sequence(&memory,&bus,&imports,&bad,1,
+     0x3200,0x6ffff000,trampoline,16,&state,&result)==RE_GUEST_ELF32_INIT_EXEC_E_ENTRY);
+   assert(state.return_count==1&&!state.active);
+ }
+ {
+   REGUESTELF32INITCALL bad=call;
+   bad.address=0x1000; bad.thumb=1;
+   assert(re_guest_elf32_execute_init_sequence(&memory,&bus,&imports,&bad,1,
+     0x3200,0x6ffff000,trampoline,16,&state,&result)==RE_GUEST_ELF32_INIT_EXEC_E_ENTRY);
+   assert(state.return_count==1&&!state.active);
+ }
  code[0]=0xfe;code[1]=0xe7;
  assert(re_guest_elf32_execute_init_sequence(&memory,&bus,&imports,&call,1,
    0x3200,0x6ffff000,trampoline,3,&state,&result)==RE_GUEST_ELF32_INIT_EXEC_E_BUDGET);
