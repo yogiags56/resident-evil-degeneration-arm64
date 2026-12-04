@@ -21,6 +21,30 @@ REGUESTIMPORTStatus re_guest_elf32_init_bind_return(
         RE_GUEST_ELF32_INIT_RETURN_SYMBOL,init_return_handler,state,
         thumb_trampoline);
 }
+static REGUESTELF32INITEXECStatus preflight_calls(
+    const REGUESTMEMORY *memory,const REGUESTELF32INITCALL *calls,
+    size_t call_count) {
+    for(size_t i=0;i<call_count;i++) {
+        void *host=NULL;
+        uint32_t address=calls[i].address;
+        uint32_t code_address=address&~1u;
+        uint8_t thumb=(uint8_t)(address&1u);
+        size_t width;
+        if(calls[i].kind!=RE_GUEST_ELF32_INIT_KIND_DT_INIT &&
+           calls[i].kind!=RE_GUEST_ELF32_INIT_KIND_INIT_ARRAY)
+            return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
+        if(calls[i].thumb>1u || calls[i].thumb!=thumb || !address ||
+           address==UINT32_MAX)
+            return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
+        if((thumb && (code_address&1u)) || (!thumb && (code_address&3u)))
+            return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
+        width=thumb?2u:4u;
+        if(re_guest_memory_resolve(memory,code_address,width,
+            RE_GUEST_MEM_READ|RE_GUEST_MEM_EXEC,&host)!=RE_GUEST_MEM_OK)
+            return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
+    }
+    return RE_GUEST_ELF32_INIT_EXEC_OK;
+}
 REGUESTELF32INITEXECStatus re_guest_elf32_execute_init_sequence(
     REGUESTMEMORY *memory,REGUESTMEMBUS *bus,REGUESTIMPORTTable *imports,
     const REGUESTELF32INITCALL *calls,size_t call_count,uint32_t stack_top,
@@ -28,6 +52,8 @@ REGUESTELF32INITEXECStatus re_guest_elf32_execute_init_sequence(
     REGUESTELF32INITEXECSTATE *state,REGUESTELF32INITEXECRESULT *result) {
     REGUESTELF32INITEXECRESULT pending;
     void *stack_host=NULL;
+    REGUESTELF32INITEXECStatus preflight_status;
+    uint64_t total_budget;
     if(result)memset(result,0,sizeof(*result));
     memset(&pending,0,sizeof(pending));
     if(!memory||!bus||bus->memory!=memory||!imports||
@@ -36,10 +62,19 @@ REGUESTELF32INITEXECStatus re_guest_elf32_execute_init_sequence(
        !re_guest_import_is_trampoline_pc(imports,return_trampoline&~1u,1)||
        return_trampoline==unresolved_pc)
         return RE_GUEST_ELF32_INIT_EXEC_E_ARGUMENT;
+    if(call_count>RE_GUEST_ELF32_MAX_INIT_CALLS)
+        return RE_GUEST_ELF32_INIT_EXEC_E_CAPACITY;
+    if(call_count && step_budget>UINT64_MAX/(uint64_t)call_count)
+        return RE_GUEST_ELF32_INIT_EXEC_E_ARGUMENT;
+    total_budget=step_budget*(uint64_t)call_count;
+    (void)total_budget;
     if(re_guest_memory_resolve(memory,stack_top-256u,256u,
         RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE,&stack_host)!=RE_GUEST_MEM_OK)
         return RE_GUEST_ELF32_INIT_EXEC_E_STACK;
     (void)stack_host;
+    preflight_status=preflight_calls(memory,calls,call_count);
+    if(preflight_status!=RE_GUEST_ELF32_INIT_EXEC_OK)
+        return preflight_status;
     for(size_t i=0;i<call_count;i++) {
         REGUESTRuntime runtime;
         REGUESTRuntimeStatus rs=RE_RUNTIME_OK;
