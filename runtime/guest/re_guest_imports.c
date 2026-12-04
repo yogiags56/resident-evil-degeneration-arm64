@@ -130,7 +130,7 @@ REGUESTIMPORTStatus re_guest_import_dispatch_mapped(
         return hs==RE_IMPORT_E_UNBOUND?hs:RE_IMPORT_E_HANDLER;
     }
     lr=cpu->r[14];
-    if (!(lr&1u) && (lr&2u)) return RE_IMPORT_E_BAD_RETURN;
+    if (!(lr&1u) && (lr&2u)) { *cpu=before; return RE_IMPORT_E_BAD_RETURN; }
     cpu->r[0]=result.r0;cpu->r[1]=result.r1;
     cpu->r[2]=result.r2;cpu->r[3]=result.r3;
     cpu->thumb=(uint8_t)(lr&1u);
