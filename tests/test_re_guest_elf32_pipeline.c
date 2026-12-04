@@ -1,4 +1,5 @@
 #include "re_guest_elf32_pipeline.h"
+#include "re_guest_elf32_startup.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -46,7 +47,9 @@ int main(void){
  REGUESTSYMBOL provider_scratch[8];
  REGUESTELF32PIPELINERESULT result;
  static REGUESTELF32PIPELINEWORKSPACE workspace;
- REGUESTMEMORY memory;
+ REGUESTMEMORY memory;REGUESTMEMBUS bus;REGUESTIMPORTTable imports;
+ REGUESTELF32INITEXECSTATE exec_state={0};REGUESTELF32INITEXECRESULT exec_result;
+ REGUESTELF32STARTUPRESULT startup_result;REGUESTELF32INITCALL init_calls[8];
  size_t failed_module=99,failed_index=99;int inner=0;
  make_module(root_elf,0);make_module(provider_elf,1);
  memset(modules,0,sizeof(modules));
@@ -55,7 +58,16 @@ int main(void){
  modules[1]=(REGUESTELF32PIPELINEMODULE){"libprovider.so",provider_elf,sizeof(provider_elf),0x200000,
    provider_buffers,2,provider_symbols,4,provider_decoded,4,provider_prepared,4};
  re_guest_memory_init(&memory);
- /* A rejected call must leave the workspace clean for a subsequent success. */
+ re_guest_memory_bus_init(&bus,&memory);
+ assert(re_guest_import_table_init(&imports,0x70000000)==RE_IMPORT_OK);
+ /* The orchestration API propagates pipeline failure without running init. */
+ assert(re_guest_elf32_load_and_run_constructors(&memory,&bus,&imports,
+   modules,2,"missing.so",provider_scratch,8,&workspace,&result,
+   init_calls,8,&exec_state,0x3200,0x6ffff000,16,&exec_result,
+   &startup_result)==RE_GUEST_ELF32_STARTUP_E_PIPELINE);
+ assert(startup_result.pipeline_status==RE_GUEST_ELF32_PIPELINE_E_METADATA);
+ assert(exec_state.return_count==0&&!exec_state.active);
+ assert(re_guest_memory_region_count(&memory)==0);
  assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"missing.so",
    provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==
    RE_GUEST_ELF32_PIPELINE_E_METADATA);
