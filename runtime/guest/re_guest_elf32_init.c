@@ -47,6 +47,23 @@ REGUESTELF32INITStatus re_guest_elf32_build_init_sequence(
        !pipeline->graph.complete)
         return RE_GUEST_ELF32_INIT_E_ARGUMENT;
     memset(pending,0,sizeof(pending));
+    /* Validate graph order as a permutation of the reachable module set.
+     * A malformed or duplicate order could execute a constructor twice or
+     * silently skip a dependency. */
+    {
+        uint8_t seen[RE_GUEST_ELF32_MAX_MODULES]={0};
+        size_t reachable_count=0;
+        for(size_t i=0;i<module_count;i++)
+            if(pipeline->graph.reachable[i])reachable_count++;
+        if(reachable_count!=pipeline->graph.order_count)
+            return RE_GUEST_ELF32_INIT_E_GRAPH;
+        for(size_t order=0;order<pipeline->graph.order_count;order++) {
+            size_t i=pipeline->graph.order[order];
+            if(i>=module_count||!pipeline->graph.reachable[i]||seen[i])
+                return RE_GUEST_ELF32_INIT_E_GRAPH;
+            seen[i]=1u;
+        }
+    }
     for(size_t order=0;order<pipeline->graph.order_count;order++) {
         size_t i=pipeline->graph.order[order];
         const REGUESTELF32DYNAMIC *d;

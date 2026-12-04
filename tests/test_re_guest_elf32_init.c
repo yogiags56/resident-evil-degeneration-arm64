@@ -27,6 +27,10 @@ int main(void){
  pipeline.metadata[0].dynamic.has_init=1;pipeline.metadata[0].dynamic.init_address=0x1000;
  pipeline.metadata[0].dynamic.has_init_array=1;pipeline.metadata[0].dynamic.has_init_array_size=1;
  pipeline.metadata[0].dynamic.init_array_address=0x2000;pipeline.metadata[0].dynamic.init_array_size=8;
+ /* The constructor builder rejects duplicate or missing graph order entries. */
+ pipeline.graph.order[1]=1;
+ assert(re_guest_elf32_build_init_sequence(&memory,modules,2,&pipeline,calls,8,&count,&fm,&fc)==RE_GUEST_ELF32_INIT_E_GRAPH);
+ pipeline.graph.order[1]=0;
  assert(re_guest_elf32_build_init_sequence(&memory,modules,2,&pipeline,calls,8,&count,&fm,&fc)==RE_GUEST_ELF32_INIT_OK);
  assert(count==5&&fm==2);
  assert(calls[0].module_index==1&&calls[0].kind==RE_GUEST_ELF32_INIT_KIND_DT_INIT&&calls[0].address==0x201000);
