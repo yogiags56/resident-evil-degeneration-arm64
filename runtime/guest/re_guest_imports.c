@@ -161,12 +161,12 @@ REGUESTIMPORTStatus re_guest_import_dispatch(REGUESTIMPORTTable *t,
     f.stack_bytes=m->size-stack_off;
     hs=b->handler(&f,m,b->user,&result);
     if(hs!=RE_IMPORT_OK) return hs==RE_IMPORT_E_UNBOUND?hs:RE_IMPORT_E_HANDLER;
+    lr=cpu->r[14];
+    if (!(lr&1u) && (lr&2u)) return RE_IMPORT_E_BAD_RETURN;
     cpu->r[0]=result.r0;
     cpu->r[1]=result.r1;
     cpu->r[2]=result.r2;
     cpu->r[3]=result.r3;
-    lr=cpu->r[14];
-    if (!(lr&1u) && (lr&2u)) return RE_IMPORT_E_BAD_RETURN;
     cpu->thumb=(uint8_t)(lr&1u);
     cpu->r[15]=lr&(cpu->thumb?~1u:~3u);
     return RE_IMPORT_OK;
