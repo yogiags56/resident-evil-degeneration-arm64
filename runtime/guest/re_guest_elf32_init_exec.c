@@ -40,7 +40,7 @@ static REGUESTELF32INITEXECStatus preflight_calls(
             return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
         width=thumb?2u:4u;
         if(re_guest_memory_resolve(memory,code_address,width,
-            RE_GUEST_MEM_READ|RE_GUEST_MEM_EXEC,&host)!=RE_GUEST_MEM_OK)
+            RE_GUEST_MEM_EXEC,&host)!=RE_GUEST_MEM_OK)
             return RE_GUEST_ELF32_INIT_EXEC_E_ENTRY;
     }
     return RE_GUEST_ELF32_INIT_EXEC_OK;
