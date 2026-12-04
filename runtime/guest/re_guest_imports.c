@@ -39,7 +39,7 @@ REGUESTIMPORTStatus re_guest_import_bind(REGUESTIMPORTTable *t,
 }
 REGUESTIMPORTStatus re_guest_import_bind_mapped(REGUESTIMPORTTable *t,
     uint32_t id, REGUESTIMPORTMappedHandler h, void *user, uint32_t *ptr) {
-    if (!t || !h || !ptr) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !h || !ptr || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     if (t->count >= RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_CAPACITY;
     for (size_t i=0;i<t->count;i++)
         if (t->entries[i].symbol_index == id) return RE_IMPORT_E_DUPLICATE;
