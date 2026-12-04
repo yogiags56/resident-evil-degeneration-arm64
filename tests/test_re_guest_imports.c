@@ -42,6 +42,22 @@ int main(void) {
     assert(re_guest_import_dispatch(&table,&cpu,&mem)==RE_IMPORT_OK);
     assert(cpu.r[0]==307 && cpu.r[1]==0xAABBCCDDu);
     assert(cpu.r[15]==0x50000020u && cpu.thumb==1);
+    /* AAPCS32 public-interface stack alignment is 8 bytes. */
+    cpu.r[15]=p0&~1u; cpu.thumb=1; cpu.r[13]=0x50000044u;
+    {
+        REGUESTCPU before=cpu;
+        assert(re_guest_import_dispatch(&table,&cpu,&mem)==RE_IMPORT_E_ALIGNMENT);
+        assert(memcmp(&cpu,&before,sizeof(cpu))==0);
+    }
+    /* An ARM return address with bit[1] set is not word aligned. */
+    cpu.r[13]=0x50000040u; cpu.r[14]=0x50000022u;
+    cpu.r[15]=p0&~1u; cpu.thumb=1;
+    {
+        REGUESTCPU before=cpu;
+        assert(re_guest_import_dispatch(&table,&cpu,&mem)==RE_IMPORT_E_BAD_RETURN);
+        assert(memcmp(&cpu,&before,sizeof(cpu))==0);
+    }
+    cpu.r[14]=0x50000021u;
     cpu.r[15]=p1&~1u; cpu.thumb=1;
     assert(re_guest_import_dispatch(&table,&cpu,&mem)==RE_IMPORT_E_HANDLER);
     cpu.r[15]=0x51000080u; cpu.thumb=1;
