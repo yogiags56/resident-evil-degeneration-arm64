@@ -86,7 +86,7 @@ int re_guest_import_is_trampoline_pc(const REGUESTIMPORTTable *t,
 REGUESTIMPORTStatus re_guest_import_patch_slot_mapped(
     const REGUESTIMPORTTable *t, uint32_t id, REGUESTMEMBUS *bus, uint32_t slot) {
     const REGUESTIMPORTBinding *b;
-    if (!t || !bus || !bus->memory) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !bus || !bus->memory || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     b=find_id(t,id);
     if (!b) return RE_IMPORT_E_UNBOUND;
     if (slot&3u) return RE_IMPORT_E_MEMORY;
@@ -104,7 +104,7 @@ REGUESTIMPORTStatus re_guest_import_dispatch_mapped(
     uint8_t stack[RE_IMPORT_MAPPED_STACK_BYTES];
     size_t available=0;
     uint32_t pc,lr;
-    if (!t || !cpu || !bus || !bus->memory) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !cpu || !bus || !bus->memory || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     pc=cpu->r[15];
     for(size_t i=0;i<t->count;i++)
         if(t->entries[i].trampoline_address==pc){b=&t->entries[i];break;}
@@ -165,6 +165,7 @@ REGUESTIMPORTStatus re_guest_import_dispatch(REGUESTIMPORTTable *t,
     cpu->r[2]=result.r2;
     cpu->r[3]=result.r3;
     lr=cpu->r[14];
+    if (!(lr&1u) && (lr&2u)) return RE_IMPORT_E_BAD_RETURN;
     cpu->thumb=(uint8_t)(lr&1u);
     cpu->r[15]=lr&(cpu->thumb?~1u:~3u);
     return RE_IMPORT_OK;
