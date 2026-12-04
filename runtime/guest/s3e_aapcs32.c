@@ -52,3 +52,44 @@ S3EAAPCS32Status s3e_aapcs32_cursor_copy_cstr(S3EAAPCS32Cursor*c,const REGUESTME
  }
  c->next_word=saved;return S3E_AAPCS32_E_STRING_UNTERMINATED;
 }
+
+S3EAAPCS32Status s3e_aapcs32_cursor_copy_struct_in(
+ S3EAAPCS32Cursor*c,const REGUESTMEMBUS*b,void*d,size_t cap,size_t size,
+ uint32_t alignment,const S3EAAPCS32PointerField*fields,size_t count){
+ uint32_t saved,guest;void*image=NULL;void*pointee=NULL;REGUESTMEMStatus ms;
+ size_t i,j;const uint8_t*bytes;
+ if(!c||!c->frame||!b||!b->memory||!d||!size||size>cap||
+    !valid_buffer_alignment(alignment)||(count&&!fields))
+  return S3E_AAPCS32_E_ARGUMENT;
+ saved=c->next_word;
+ if(s3e_aapcs32_cursor_u32(c,&guest)!=S3E_AAPCS32_OK)
+  return S3E_AAPCS32_E_STACK;
+ if(!guest){c->next_word=saved;return S3E_AAPCS32_E_NULL_POINTER;}
+ if(guest&(alignment-1u)){c->next_word=saved;return S3E_AAPCS32_E_ALIGNMENT;}
+ ms=re_guest_memory_resolve(b->memory,guest,size,RE_GUEST_MEM_READ,&image);
+ if(ms!=RE_GUEST_MEM_OK){c->next_word=saved;return S3E_AAPCS32_E_MEMORY;}
+ bytes=(const uint8_t*)image;
+ for(i=0;i<count;i++){
+  const S3EAAPCS32PointerField*f=&fields[i];
+  uint32_t target,perms=f->required_permissions;
+  if(f->guest_offset>size||size-(size_t)f->guest_offset<4u||
+     (f->guest_offset&3u)||!f->pointee_size||
+     !valid_buffer_alignment(f->alignment)||f->nullable>1u||
+     !perms||(perms&~(RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE|RE_GUEST_MEM_EXEC))){
+   c->next_word=saved;return S3E_AAPCS32_E_ARGUMENT;
+  }
+  for(j=0;j<i;j++)if(fields[j].guest_offset==f->guest_offset){
+   c->next_word=saved;return S3E_AAPCS32_E_ARGUMENT;
+  }
+  target=(uint32_t)bytes[f->guest_offset]|
+    ((uint32_t)bytes[f->guest_offset+1u]<<8)|
+    ((uint32_t)bytes[f->guest_offset+2u]<<16)|
+    ((uint32_t)bytes[f->guest_offset+3u]<<24);
+  if(!target){if(f->nullable)continue;c->next_word=saved;return S3E_AAPCS32_E_NULL_POINTER;}
+  if(target&(f->alignment-1u)){c->next_word=saved;return S3E_AAPCS32_E_ALIGNMENT;}
+  ms=re_guest_memory_resolve(b->memory,target,f->pointee_size,perms,&pointee);
+  if(ms!=RE_GUEST_MEM_OK){c->next_word=saved;return S3E_AAPCS32_E_POINTER_FIELD;}
+ }
+ memcpy(d,image,size);
+ return S3E_AAPCS32_OK;
+}
