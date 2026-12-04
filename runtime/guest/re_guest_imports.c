@@ -152,6 +152,7 @@ REGUESTIMPORTStatus re_guest_import_dispatch(REGUESTIMPORTTable *t,
     for(size_t i=0;i<t->count;i++)
         if(t->entries[i].trampoline_address==pc) { b=&t->entries[i]; break; }
     if(!b || !cpu->thumb) return RE_IMPORT_E_UNBOUND;
+    if(!b->handler) return RE_IMPORT_E_HANDLER;
     if((cpu->r[13]&7u)!=0u) return RE_IMPORT_E_ALIGNMENT;
     f.r[0]=cpu->r[0]; f.r[1]=cpu->r[1]; f.r[2]=cpu->r[2]; f.r[3]=cpu->r[3];
     f.sp=cpu->r[13];
