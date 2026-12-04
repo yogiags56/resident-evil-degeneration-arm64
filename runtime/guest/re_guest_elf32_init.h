@@ -22,7 +22,8 @@ typedef enum {
     RE_GUEST_ELF32_INIT_E_RANGE=-782,
     RE_GUEST_ELF32_INIT_E_MEMORY=-783,
     RE_GUEST_ELF32_INIT_E_PERMISSION=-784,
-    RE_GUEST_ELF32_INIT_E_ENTRY=-785
+    RE_GUEST_ELF32_INIT_E_ENTRY=-785,
+    RE_GUEST_ELF32_INIT_E_GRAPH=-786
 } REGUESTELF32INITStatus;
 /* Build, but do not execute, the constructor sequence from an already-loaded
  * pipeline. Dependency-first module order is preserved. Within each module,
