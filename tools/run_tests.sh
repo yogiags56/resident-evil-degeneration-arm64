@@ -19,6 +19,9 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   -o build/host-tests/test_re_guest_cpu
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_memory.c runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_view.c \
   -o build/host-tests/test_re_guest_memory
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_tls.c \
+  runtime/guest/re_guest_tls.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_tls
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_callable_address.c \
   runtime/guest/re_guest_callable_address.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_callable_address
