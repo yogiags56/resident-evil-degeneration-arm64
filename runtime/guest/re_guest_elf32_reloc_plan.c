@@ -14,6 +14,8 @@ static int is_arm_tls_relocation(uint32_t type) {
     switch (type) {
     case 17u: case 18u: case 19u: /* DTPMOD32, DTPOFF32, TPOFF32 */
     case 104u: case 105u: case 106u: case 107u: case 108u:
+    case 109u: case 110u: case 111u:
+    case 129u: case 130u:
         return 1;
     default:
         return 0;
