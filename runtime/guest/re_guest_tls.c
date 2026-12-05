@@ -12,6 +12,7 @@ REGUESTTLSStatus re_guest_tls_create(REGUESTTLSBLOCK *block,
     if(!block_size||template_size>block_size||
        thread_pointer_offset>=block_size||
        block_size>0x100000000ULL||
+       (guest_base&7u)!=0u||(thread_pointer_offset&7u)!=0u||
        end>0x100000000ULL||
        (uint64_t)thread_pointer_offset>0xFFFFFFFFULL-(uint64_t)guest_base)
         return RE_GUEST_TLS_E_LAYOUT;
