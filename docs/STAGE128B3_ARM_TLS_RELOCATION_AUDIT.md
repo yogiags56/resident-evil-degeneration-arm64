@@ -9,7 +9,8 @@ Classify the ARM ELF TLS relocation families in the existing ELF32 relocation pl
 - `R_ARM_TLS_DTPMOD32` (17)
 - `R_ARM_TLS_DTPOFF32` (18)
 - `R_ARM_TLS_TPOFF32` (19)
-- ARM TLS descriptor / descriptor-call family entries recognized by the planner (104–108)
+- Static ARM TLS relocation family (104–111), including instruction-specific forms.
+- Thumb TLS descriptor sequence relocations (129–130).
 
 The planner also returns the dedicated TLS-model status when a relocation references an ELF symbol of type `STT_TLS`.
 
