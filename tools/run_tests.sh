@@ -101,6 +101,12 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_memory_bus.c \
   -o build/host-tests/test_re_guest_elf32_boot
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_entry.c \
+  runtime/guest/re_guest_elf32_entry.c runtime/guest/re_guest_runtime.c \
+  runtime/guest/re_guest_imports.c runtime/guest/s3e_aapcs32.c \
+  runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_memory_bus.c \
+  -o build/host-tests/test_re_guest_elf32_entry
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_init_exec.c \
   runtime/guest/re_guest_elf32_init_exec.c runtime/guest/re_guest_runtime.c \
   runtime/guest/re_guest_imports.c runtime/guest/s3e_aapcs32.c \
