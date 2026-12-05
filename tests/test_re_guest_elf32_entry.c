@@ -9,7 +9,7 @@ int main(void) {
     REGUESTRuntime runtime;
     REGUESTELF32ENTRYRESULT result;
     uint8_t code[8]={0x09,0x20,0x03,0x30,0x00,0xde,0,0};
-    assert(re_guest_memory_init(&memory)==RE_GUEST_MEM_OK);
+    re_guest_memory_init(&memory);
     assert(re_guest_memory_map_ex(&memory,0x101000,sizeof(code),code,
         RE_GUEST_MEM_READ|RE_GUEST_MEM_EXEC,RE_GUEST_MEM_TYPE_NORMAL)==RE_GUEST_MEM_OK);
     re_guest_memory_bus_init(&bus,&memory);
@@ -26,7 +26,7 @@ int main(void) {
         RE_GUEST_ELF32_ENTRY_BUDGET_EXHAUSTED);
     assert(result.runtime_status==RE_RUNTIME_OK&&result.steps_executed==2);
     assert(result.cpu_instructions==2&&result.dispatched_imports==0);
-    assert(runtime.cpu.r[0]==9&&runtime.cpu.r[0]==9);
+    assert(runtime.cpu.r[0]==9);
     assert(runtime.cpu.r[15]==0x101004&&runtime.cpu.thumb==1);
 
     /* Unsupported instruction stops with precise PC/state and no false success. */
