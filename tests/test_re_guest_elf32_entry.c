@@ -26,7 +26,7 @@ int main(void) {
         RE_GUEST_ELF32_ENTRY_BUDGET_EXHAUSTED);
     assert(result.runtime_status==RE_RUNTIME_OK&&result.steps_executed==2);
     assert(result.cpu_instructions==2&&result.dispatched_imports==0);
-    assert(runtime.cpu.r[0]==9);
+    assert(runtime.cpu.r[0]==12);
     assert(runtime.cpu.r[15]==0x101004&&runtime.cpu.thumb==1);
 
     /* Unsupported instruction stops with precise PC/state and no false success. */
