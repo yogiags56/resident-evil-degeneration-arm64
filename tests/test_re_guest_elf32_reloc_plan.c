@@ -87,7 +87,7 @@ int main(void) {
     /* ARM TLS relocation families must fail closed until a TLS module,
      * DTV, and thread-pointer ABI are explicitly implemented. */
     {
-        const uint32_t tls_types[]={17u,18u,19u,104u,105u,106u,107u,108u};
+        const uint32_t tls_types[]={17u,18u,19u,104u,105u,106u,107u,108u,109u,110u,111u,129u,130u};
         for(size_t ti=0;ti<sizeof(tls_types)/sizeof(tls_types[0]);ti++) {
             input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,tls_types[ti],0,1,0};
             assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
