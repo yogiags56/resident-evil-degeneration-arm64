@@ -28,6 +28,20 @@ int main(void){
    0x800200,0x6ffff000,&runtime,&info)==RE_GUEST_ELF32_BOOT_OK);
  assert(info.root_module_index==0&&info.entry_point==0x101001&&info.thumb_state==1);
  assert(runtime.cpu.r[15]==0x101000&&runtime.cpu.thumb==1&&runtime.cpu.r[13]==0x800200);
+ /* Reject duplicate graph order before reading a loaded-module slot. */
+ pipeline.graph.order[1]=1;
+ assert(re_guest_elf32_start_root_runtime(&bus,&imports,modules,2,&pipeline,
+   0x800200,0x6ffff000,&runtime,&info)==RE_GUEST_ELF32_BOOT_E_GRAPH);
+ pipeline.graph.order[1]=0;
+ /* Loaded count must agree with the validated graph order. */
+ pipeline.loaded.module_count=1;
+ assert(re_guest_elf32_start_root_runtime(&bus,&imports,modules,2,&pipeline,
+   0x800200,0x6ffff000,&runtime,&info)==RE_GUEST_ELF32_BOOT_E_ARGUMENT);
+ pipeline.loaded.module_count=2;
+ /* A Thumb entry must carry the Thumb bit and map to executable memory. */
+ pipeline.loaded.modules[1].thumb_entry=2;
+ assert(re_guest_elf32_start_root_runtime(&bus,&imports,modules,2,&pipeline,
+   0x800200,0x6ffff000,&runtime,&info)==RE_GUEST_ELF32_BOOT_E_ENTRY);
  puts("Guest ELF32 root boot handoff tests: PASS");
  return 0;
 }

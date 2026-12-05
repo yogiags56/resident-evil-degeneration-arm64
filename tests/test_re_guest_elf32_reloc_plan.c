@@ -36,6 +36,48 @@ int main(void) {
         providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_SYMBOL);
     assert(failed==2&&memcmp(output,before,sizeof(output))==0);
 
+    /* Reserved section indices (for example SHN_COMMON) are not ordinary definitions. */
+    input[1].symbol_index=1;symbols[1].section_index=0xfff2u;
+    assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,2,
+        providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_UNSUPPORTED);
+    assert(failed==1&&memcmp(output,before,sizeof(output))==0);
+    symbols[1].section_index=1;
+    /* GNU IFUNC requires resolver execution and is intentionally unsupported. */
+    symbols[1].type=10u;
+    assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,2,
+        providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_UNSUPPORTED);
+    assert(failed==1&&memcmp(output,before,sizeof(output))==0);
+    symbols[1].type=0u;input[1].symbol_index=1;
+    /* A32 branch types pass planner with the same resolved symbol contract. */
+    {
+        const uint32_t a32_types[]={1u,27u,28u,29u};
+        for(size_t bi=0;bi<sizeof(a32_types)/sizeof(a32_types[0]);bi++) {
+            input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,a32_types[bi],0,1,0};
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_OK);
+            assert(failed==1&&output[0].type==a32_types[bi]);
+            assert(output[0].target==0x102000&&output[0].symbol_value==0x101000);
+        }
+        memcpy(before,output,sizeof(output));
+        /* Supported Thumb-1 branch types pass planner; other Thumb types fail closed. */
+        const uint32_t thumb_types[]={102u,103u};
+        for(size_t bi=0;bi<sizeof(thumb_types)/sizeof(thumb_types[0]);bi++) {
+            input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,thumb_types[bi],0,1,0};
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_OK);
+            assert(failed==1&&output[0].type==thumb_types[bi]);
+            assert(output[0].target==0x102000&&output[0].symbol_value==0x101000);
+        }
+        memcpy(before,output,sizeof(output));
+        const uint32_t unsupported_thumb[]={10u,30u,51u,52u};
+        for(size_t bi=0;bi<sizeof(unsupported_thumb)/sizeof(unsupported_thumb[0]);bi++) {
+            input[0].type=unsupported_thumb[bi];
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_CONTROL_FLOW);
+            assert(failed==0&&memcmp(output,before,sizeof(output))==0);
+        }
+        input[0]=(REGUESTELF32LINKRELOCATION){0x2000,0,RE_ARM_R_RELATIVE,0,0,0};
+    }
     input[2].symbol_index=2;dynamic.entries[0].tag=0x6ffffffeu;
     assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,4,
         providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_UNSUPPORTED);

@@ -1,4 +1,5 @@
 #include "re_guest_relocation_apply.h"
+#include "re_guest_thumb16_branch_reloc.h"
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -42,6 +43,80 @@ int main(void) {
     assert(get32(image + 8) == 0x3000);
     assert(get32(image + 12) == 0x5000);
 
+    /* A32 branch relocation is encoded transactionally; Thumb stays guarded. */
+    put32(image + 28, 0xeb000000u); /* BL */
+    relocs[0]=(REGUESTRELOCATION){0x101C,RE_ARM_R_CALL,1,0x1024,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_OK);
+    assert(failed==1 && get32(image+28)==0xeb000002u);
+
+    /* Out-of-range A32 branch fails before any write. */
+    put32(image+28,0xeb000000u);
+    relocs[0]=(REGUESTRELOCATION){0x101C,RE_ARM_R_CALL,1,0xfffffffcu,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_E_TARGET);
+    assert(failed==0 && get32(image+28)==0xeb000000u);
+
+    /* All Thumb instruction relocations remain fail-closed. */
+    {
+        const uint32_t thumb_types[]={RE_ARM_R_THM_CALL,
+            RE_ARM_R_THM_JUMP24,RE_ARM_R_THM_JUMP19,RE_ARM_R_THM_JUMP6,
+            RE_ARM_R_THM_JUMP11,RE_ARM_R_THM_JUMP8};
+        for(size_t i=0;i<sizeof(thumb_types)/sizeof(thumb_types[0]);i++) {
+            relocs[0]=(REGUESTRELOCATION){0x101C,thumb_types[i],1,0x2000,
+                0,0,1,1};
+            assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+                ==RE_GUEST_RELOC_APPLY_E_CONTROL_FLOW);
+            assert(failed==0 && get32(image+28)==0xeb000000u);
+        }
+    }
+
+
+    /* Thumb-1 16-bit branch patching is transactional and preserves neighbors. */
+    image[32]=0x00; image[33]=0xe0; /* B.n */
+    image[34]=0x5a; image[35]=0xa5; /* neighboring halfword */
+    relocs[0]=(REGUESTRELOCATION){0x1020,RE_ARM_R_THM_JUMP11,1,0x1030,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_OK);
+    assert(failed==1 && image[32]==0x08 && image[33]==0xe0);
+    assert(image[34]==0x5a && image[35]==0xa5);
+
+    /* Conditional Thumb branch keeps its condition field. */
+    image[36]=0x00; image[37]=0xd1;
+    relocs[0]=(REGUESTRELOCATION){0x1024,RE_ARM_R_THM_JUMP8,1,0x1034,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_OK);
+    assert(image[36]==0x08 && image[37]==0xd1);
+
+    /* Out-of-range Thumb branch must not mutate its original instruction. */
+    image[38]=0x00; image[39]=0xe0;
+    relocs[0]=(REGUESTRELOCATION){0x1026,RE_ARM_R_THM_JUMP11,1,0x1900,
+        0,0,1,1};
+    assert(re_guest_relocations_apply(&memory,relocs,1,&failed)
+        ==RE_GUEST_RELOC_APPLY_E_TARGET);
+    assert(failed==0 && image[38]==0x00 && image[39]==0xe0);
+
+    /* 16-bit/32-bit overlapping writes are rejected before commit. */
+    put32(image+40,0xeb000000u); /* BL opcode required by R_ARM_CALL. */
+    /* Do not overwrite the upper halfword: the A32 decoder validates it. */
+    relocs[0]=(REGUESTRELOCATION){0x1028,RE_ARM_R_CALL,1,0x1030,
+        0,0,1,1};
+    /* Same starting address: guaranteed 16/32-bit write overlap. */
+    relocs[1]=(REGUESTRELOCATION){0x1028,RE_ARM_R_THM_JUMP11,1,0x1030,
+        0,0,1,1};
+    {
+        REGUESTRELOCApplyStatus overlap_status =
+            re_guest_relocations_apply(&memory,relocs,2,&failed);
+        fprintf(stderr,"mixed-width overlap status=%d failed=%zu\\n",
+            (int)overlap_status,failed);
+        assert(overlap_status==RE_GUEST_RELOC_APPLY_E_DUPLICATE);
+    }
+    assert(failed==1 && get32(image+40)==0xeb000000u);
+
     /* RELA uses its explicit addend and does not read target contents. */
     put32(image + 16, 0xDEADBEEF);
     relocs[0] = (REGUESTRELOCATION){0x1010, RE_ARM_R_ABS32, 7, 0x100,
@@ -81,7 +156,9 @@ int main(void) {
 
     relocs[0] = (REGUESTRELOCATION){0x1014, RE_ARM_R_RELATIVE, 0, 0,
         0, 0, 1, 0};
-    relocs[1] = relocs[0];
+    /* A 16-bit Thumb write at +2 overlaps the preceding 32-bit word. */
+    relocs[1] = (REGUESTRELOCATION){0x1016, RE_ARM_R_THM_JUMP11, 1, 0x1020,
+        0, 0, 1, 1};
     assert(re_guest_relocations_apply(&memory, relocs, 2, &failed)
         == RE_GUEST_RELOC_APPLY_E_DUPLICATE);
     assert(failed == 1);

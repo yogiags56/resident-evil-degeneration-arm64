@@ -22,7 +22,8 @@ typedef enum {
     RE_IMPORT_E_DUPLICATE = -4,
     RE_IMPORT_E_UNBOUND = -5,
     RE_IMPORT_E_HANDLER = -6,
-    RE_IMPORT_E_BAD_RETURN = -7
+    RE_IMPORT_E_BAD_RETURN = -7,
+    RE_IMPORT_E_ALIGNMENT = -8
 } REGUESTIMPORTStatus;
 
 typedef struct {
@@ -58,8 +59,9 @@ typedef struct {
     uint32_t trampoline_base;
 } REGUESTIMPORTTable;
 
-/* Reserve a virtual Thumb trampoline range. Trampolines are intercepted by
- * re_guest_import_dispatch before instruction fetch; no guest code bytes exist.
+/* Reserve a virtual Thumb trampoline range. The caller must reserve a
+ * non-overlapping guest address range; dispatch intercepts these PCs before
+ * instruction fetch and no guest code bytes exist.
  */
 REGUESTIMPORTStatus re_guest_import_table_init(REGUESTIMPORTTable *table,
                                                 uint32_t trampoline_base);
@@ -85,9 +87,8 @@ REGUESTIMPORTStatus re_guest_import_patch_slot(const REGUESTIMPORTTable *table,
                                                 REGUESTMEM *guest_memory,
                                                 uint32_t slot_address);
 
-/* If cpu->r[15] is a registered trampoline address, marshal AAPCS32 args,
- * call its native handler, set r0-r3, and return through guest LR.
- * Returns RE_IMPORT_E_UNBOUND for unregistered virtual trampoline PCs.
+/* Dispatch core-register AAPCS32 calls only. Entry SP must be 8-byte aligned.
+ * VFP/hard-float argument state is not represented by this interface.
  */
 int re_guest_import_is_trampoline_pc(const REGUESTIMPORTTable *table,
                                      uint32_t pc, int thumb_state);

@@ -3,6 +3,16 @@
 #include <stdlib.h>
 #include <string.h>
 
+static int catalog_has_open_references(const REGUESTDLProviderCatalog *catalog) {
+    if (!catalog ||
+        catalog->lifecycle_magic != RE_GUEST_DL_PROVIDER_CATALOG_MAGIC ||
+        catalog->count > RE_GUEST_DL_PROVIDER_MAX)
+        return 0;
+    for (size_t i = 0; i < catalog->count; ++i)
+        if (catalog->entries[i].open_references != 0u) return 1;
+    return 0;
+}
+
 /*
  * symbol_storage is caller-owned committed storage and must outlive catalog
  * handles. All candidate exports are first built in private temporary storage.
@@ -30,6 +40,8 @@ REGUESTDLProviderStatus re_guest_dl_provider_catalog_init_from_elf32(
     if (failed_symbol) *failed_symbol = 0;
     if (!catalog || !modules || !module_count || !symbol_count)
         return RE_GUEST_DL_PROVIDER_E_ARGUMENT;
+    if (catalog_has_open_references(catalog))
+        return RE_GUEST_DL_PROVIDER_E_BUSY;
     if (module_count > RE_GUEST_DL_PROVIDER_MAX)
         return RE_GUEST_DL_PROVIDER_E_CAPACITY;
     if (!symbol_storage && symbol_capacity)
@@ -70,6 +82,7 @@ REGUESTDLProviderStatus re_guest_dl_provider_catalog_init_from_elf32(
 
     {
         size_t failed_source = module_count;
+        memset(&pending, 0, sizeof(pending));
         REGUESTDLProviderStatus status =
             re_guest_dl_provider_catalog_init(
                 &pending, sources, module_count, &failed_source);

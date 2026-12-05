@@ -27,7 +27,7 @@ int main(void) {
     uintptr_t gles_handle = 0, gles_handle_second = 0, egl_handle = 0;
     uint32_t address = 0;
 
-    memset(&catalog, 0xa5, sizeof(catalog));
+    memset(&catalog, 0, sizeof(catalog));
     assert(re_guest_dl_provider_catalog_init(&catalog, sources, 2u,
         &failed) == RE_GUEST_DL_PROVIDER_OK);
     assert(failed == 2u && catalog.count == 2u);
@@ -67,6 +67,15 @@ int main(void) {
     assert(re_guest_dl_provider_catalog_symbol_callback(
         egl_handle, "eglSwapBuffers", &address, &catalog) == 0);
     assert(address == 0x23000001u);
+
+    /* A live catalog cannot be replaced while handles refer to it. */
+    assert(re_guest_dl_provider_catalog_init(&catalog, sources, 2u,
+        &failed) == RE_GUEST_DL_PROVIDER_E_BUSY);
+    assert(catalog.count == 2u);
+    assert(catalog.entries[0].open_references == 2u);
+    assert(re_guest_dl_provider_catalog_symbol_callback(
+        gles_handle, "glTexImage2D", &address, &catalog) == 0);
+    assert(address == 0x21000001u);
 
     /* Closing one duplicate open leaves the other handle usable. */
     assert(re_guest_dl_provider_catalog_close_callback(
