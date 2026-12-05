@@ -84,6 +84,27 @@ int main(void) {
     assert(memcmp(output,before,sizeof(output))==0);
     dynamic.entries[0].tag=RE_GUEST_ELF32_DT_NULL;
 
+    /* ARM TLS relocation families must fail closed until a TLS module,
+     * DTV, and thread-pointer ABI are explicitly implemented. */
+    {
+        const uint32_t tls_types[]={17u,18u,19u,104u,105u,106u,107u,108u,109u,110u,111u,129u,130u};
+        for(size_t ti=0;ti<sizeof(tls_types)/sizeof(tls_types[0]);ti++) {
+            input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,tls_types[ti],0,1,0};
+            assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+                providers,1,0x100000,output,4,&failed)==
+                RE_GUEST_ELF32_RELOC_PLAN_E_TLS_MODEL);
+            assert(failed==0&&memcmp(output,before,sizeof(output))==0);
+        }
+        input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,RE_ARM_R_ABS32,0,1,0};
+        symbols[1].type=6u;
+        assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
+            providers,1,0x100000,output,4,&failed)==
+            RE_GUEST_ELF32_RELOC_PLAN_E_TLS_MODEL);
+        assert(failed==0&&memcmp(output,before,sizeof(output))==0);
+        symbols[1].type=0u;
+        /* Restore the RELATIVE record used by the range/symbol tests below. */
+        input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,RE_ARM_R_RELATIVE,0,0,0};
+    }
     input[0].offset=0xfffffff0u;
     assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
         providers,1,0x100000,output,4,&failed)==RE_GUEST_ELF32_RELOC_PLAN_E_RANGE);
