@@ -21,7 +21,7 @@ static void phdr(uint8_t *p, uint32_t type, uint32_t offset,
     put32(p+20,memsz,little); put32(p+24,flags,little); put32(p+28,align,little);
 }
 static void valid_elf(uint8_t *b, int little) {
-    memset(b,0,160); b[0]=0x7f; b[1]='E'; b[2]='L'; b[3]='F';
+    memset(b,0,192); b[0]=0x7f; b[1]='E'; b[2]='L'; b[3]='F';
     b[4]=1; b[5]=(uint8_t)(little?1:2); b[6]=1;
     put16(b+16,RE_GUEST_ELF32_ET_EXEC,little);
     put16(b+18,RE_GUEST_ELF32_EM_ARM,little);
@@ -46,6 +46,38 @@ int main(void) {
     valid_elf(bytes,0);
     assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_OK);
     assert(image.little_endian==0 && image.entry==0x1000 && failed==3);
+
+    valid_elf(bytes,1);
+    put16(bytes+44,4,1);
+    phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
+        RE_GUEST_ELF32_PF_R,4,1);
+    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_OK);
+    assert(image.tls_present==1 && image.tls.offset==0x80 &&
+        image.tls.virtual_address==0x2000 && image.tls.file_size==4 &&
+        image.tls.memory_size==16 && image.tls.alignment==4);
+
+    valid_elf(bytes,1); put16(bytes+44,4,1);
+    phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
+        RE_GUEST_ELF32_PF_R,4,1);
+    put32(bytes+148+8,0x2004,1);
+    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_TLS_LAYOUT && failed==3);
+
+    valid_elf(bytes,1); put16(bytes+44,4,1);
+    phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
+        RE_GUEST_ELF32_PF_R,4,1);
+    put32(bytes+148+20,0,1);
+    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_TLS_LAYOUT && failed==3);
+
+    valid_elf(bytes,1); put16(bytes+44,5,1);
+    phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
+        RE_GUEST_ELF32_PF_R,4,1);
+    phdr(bytes+180,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
+        RE_GUEST_ELF32_PF_R,4,1);
+    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_TLS_COUNT && failed==4);
+
+    valid_elf(bytes,1);
+    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_OK);
+    assert(image.tls_present==0);
 
     valid_elf(bytes,1); bytes[4]=2;
     assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_CLASS);
