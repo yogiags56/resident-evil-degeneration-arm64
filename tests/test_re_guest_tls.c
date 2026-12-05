@@ -29,7 +29,12 @@ int main(void) {
     assert(!block.active&&re_guest_memory_region_count(&memory)==0);
     assert(re_guest_tls_destroy(&block,&memory)==RE_GUEST_TLS_E_STATE);
     assert(re_guest_tls_create(&invalid,&memory,0x60000000,storage,
-        sizeof(storage),image,sizeof(image)+1,0)==RE_GUEST_TLS_E_LAYOUT);
+        sizeof(storage),image,sizeof(storage)+1,0)==RE_GUEST_TLS_E_LAYOUT);
+    assert(!invalid.active&&re_guest_memory_region_count(&memory)==0);
+    assert(re_guest_tls_create(&invalid,&memory,0x60000000,storage,
+        sizeof(storage),image,sizeof(image),1)==RE_GUEST_TLS_E_LAYOUT);
+    assert(re_guest_tls_create(&invalid,&memory,0x60000001,storage,
+        sizeof(storage),image,sizeof(image),0)==RE_GUEST_TLS_E_LAYOUT);
     assert(!invalid.active&&re_guest_memory_region_count(&memory)==0);
     assert(re_guest_tls_create(&invalid,&memory,0xFFFFFFF0,storage,
         sizeof(storage),image,sizeof(image),0)==RE_GUEST_TLS_E_LAYOUT);
