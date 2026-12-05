@@ -61,7 +61,11 @@ int main(void) {
     phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
         RE_GUEST_ELF32_PF_R,4,1);
     put32(bytes+148+8,0x2020,1);
-    assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_TLS_LAYOUT && failed==3);
+    { REGUESTELF32Status status = re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed);
+      if (status != RE_GUEST_ELF32_E_TLS_LAYOUT || failed != 3u) {
+          fprintf(stderr,"PT_TLS containment status=%d failed=%zu\\n",(int)status,failed);
+      }
+      assert(status==RE_GUEST_ELF32_E_TLS_LAYOUT && failed==3u); }
 
     valid_elf(bytes,1); put16(bytes+44,4,1);
     phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
