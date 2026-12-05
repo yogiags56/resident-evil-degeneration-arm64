@@ -26,7 +26,9 @@ typedef enum {
     RE_GUEST_ELF32_INIT_EXEC_E_BIND=-791,
     RE_GUEST_ELF32_INIT_EXEC_E_STACK=-792,
     RE_GUEST_ELF32_INIT_EXEC_E_RUNTIME=-793,
-    RE_GUEST_ELF32_INIT_EXEC_E_BUDGET=-794
+    RE_GUEST_ELF32_INIT_EXEC_E_BUDGET=-794,
+    RE_GUEST_ELF32_INIT_EXEC_E_ENTRY=-795,
+    RE_GUEST_ELF32_INIT_EXEC_E_CAPACITY=-796
 } REGUESTELF32INITEXECStatus;
 /* Bind once and retain state for at least as long as the import table. */
 REGUESTIMPORTStatus re_guest_elf32_init_bind_return(
@@ -35,6 +37,8 @@ REGUESTIMPORTStatus re_guest_elf32_init_bind_return(
 /* Execute validated constructor calls serially with a fresh bounded runtime
  * per call. stack_top is the initial AAPCS32 SP and must be 8-byte aligned.
  * No constructor may run unbounded: max_steps_per_call is mandatory.
+ * The complete call list is preflighted for kind, ARM/Thumb consistency,
+ * alignment, and executable guest mapping before any constructor executes.
  */
 REGUESTELF32INITEXECStatus re_guest_elf32_execute_init_sequence(
     REGUESTMEMORY *memory,REGUESTMEMBUS *bus,REGUESTIMPORTTable *imports,

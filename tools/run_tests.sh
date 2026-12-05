@@ -19,6 +19,12 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   -o build/host-tests/test_re_guest_cpu
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_memory.c runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_view.c \
   -o build/host-tests/test_re_guest_memory
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_tls.c \
+  runtime/guest/re_guest_tls.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_tls
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_callable_address.c \
+  runtime/guest/re_guest_callable_address.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_callable_address
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_map_transaction.c \
   runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_map_transaction
@@ -41,6 +47,10 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_image.c \
   runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_elf32_image
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_identity.c \
+  runtime/guest/re_guest_elf32_identity.c runtime/guest/re_guest_elf32_dynamic.c \
+  runtime/guest/re_guest_elf32_image.c \
+  -o build/host-tests/test_re_guest_elf32_identity
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_dynamic.c \
   runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_elf32_dynamic
@@ -54,6 +64,33 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_module_graph.c \
   runtime/guest/re_guest_elf32_module_graph.c \
   -o build/host-tests/test_re_guest_elf32_module_graph
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_module_manifest.c \
+  runtime/guest/re_guest_module_manifest.c \
+  -o build/host-tests/test_re_guest_module_manifest
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_module_materializer.c \
+  runtime/guest/re_guest_module_materializer.c \
+  -o build/host-tests/test_re_guest_module_materializer
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_module_preflight.c \
+  runtime/guest/re_guest_module_preflight.c runtime/guest/re_guest_elf32_identity.c \
+  runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
+  runtime/guest/re_guest_elf32_module_graph.c \
+  -o build/host-tests/test_re_guest_module_preflight
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_module_session.c \
+  runtime/guest/re_guest_module_session.c runtime/guest/re_guest_module_manifest.c \
+  runtime/guest/re_guest_module_materializer.c runtime/guest/re_guest_module_preflight.c \
+  runtime/guest/re_guest_elf32_identity.c runtime/guest/re_guest_elf32_dynamic.c \
+  runtime/guest/re_guest_elf32_image.c runtime/guest/re_guest_elf32_module_graph.c \
+  runtime/guest/re_guest_module_session_load.c \
+  runtime/guest/re_guest_elf32_pipeline.c runtime/guest/re_guest_elf32_provider_catalog.c \
+  runtime/guest/re_guest_elf32_reloc_plan.c runtime/guest/re_guest_elf32_link.c \
+  runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
+  runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_elf_materialize.c \
+  runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_relocation_apply.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c \
+  runtime/guest/re_guest_symbol_resolve.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_module_session
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_workspace_sizes.c \
+  -o build/host-tests/test_re_guest_elf32_workspace_sizes
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_provider_catalog.c \
   runtime/guest/re_guest_elf32_provider_catalog.c \
   -o build/host-tests/test_re_guest_elf32_provider_catalog
@@ -67,6 +104,12 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_memory_bus.c \
   -o build/host-tests/test_re_guest_elf32_boot
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_entry.c \
+  runtime/guest/re_guest_elf32_entry.c runtime/guest/re_guest_runtime.c \
+  runtime/guest/re_guest_imports.c runtime/guest/s3e_aapcs32.c \
+  runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_memory_bus.c \
+  -o build/host-tests/test_re_guest_elf32_entry
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_init_exec.c \
   runtime/guest/re_guest_elf32_init_exec.c runtime/guest/re_guest_runtime.c \
   runtime/guest/re_guest_imports.c runtime/guest/s3e_aapcs32.c \
@@ -77,21 +120,26 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_init
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_pipeline.c \
-  runtime/guest/re_guest_elf32_pipeline.c runtime/guest/re_guest_elf32_provider_catalog.c \
-  runtime/guest/re_guest_elf32_module_graph.c runtime/guest/re_guest_elf32_reloc_plan.c \
-  runtime/guest/re_guest_elf32_link.c runtime/guest/re_guest_elf32_dynamic.c \
-  runtime/guest/re_guest_elf32_image.c runtime/guest/re_guest_elf32_batch_loader.c \
-  runtime/guest/re_guest_elf32_loader.c runtime/guest/re_guest_symbol_resolve.c \
-  runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_elf_materialize.c \
-  runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_elf32_pipeline.c runtime/guest/re_guest_elf32_startup.c \
+  runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_elf32_init_exec.c \
+  runtime/guest/re_guest_elf32_provider_catalog.c runtime/guest/re_guest_elf32_module_graph.c \
+  runtime/guest/re_guest_elf32_reloc_plan.c runtime/guest/re_guest_elf32_link.c \
+  runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
+  runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
+  runtime/guest/re_guest_symbol_resolve.c runtime/guest/re_guest_map_transaction.c \
+  runtime/guest/re_guest_elf_materialize.c runtime/guest/re_guest_permission_finalize.c \
+  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_arm_branch_reloc.c \
+  runtime/guest/re_guest_thumb16_branch_reloc.c runtime/guest/re_guest_imports.c \
+  runtime/guest/re_guest_runtime.c runtime/guest/s3e_aapcs32.c \
+  runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_memory_bus.c runtime/guest/re_guest_cpu_bus_adapter.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
   runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
   runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
   runtime/guest/re_guest_map_transaction.c runtime/guest/re_guest_elf_materialize.c \
   runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_batch_loader
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_linked_loader.c \
   runtime/guest/re_guest_elf32_linked_loader.c \
@@ -99,21 +147,28 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf32_loader.c runtime/guest/re_guest_elf32_dynamic.c \
   runtime/guest/re_guest_elf32_image.c runtime/guest/re_guest_map_transaction.c \
   runtime/guest/re_guest_elf_materialize.c runtime/guest/re_guest_permission_finalize.c \
-  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_symbol_resolve.c \
+  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c runtime/guest/re_guest_symbol_resolve.c \
   runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_linked_loader
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_loader.c \
   runtime/guest/re_guest_elf32_loader.c runtime/guest/re_guest_elf32_dynamic.c \
   runtime/guest/re_guest_elf32_image.c runtime/guest/re_guest_map_transaction.c \
   runtime/guest/re_guest_elf_materialize.c runtime/guest/re_guest_permission_finalize.c \
-  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_loader
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_permission_finalize.c \
   runtime/guest/re_guest_permission_finalize.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_permission_finalize
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_relocation_apply.c \
-  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_relocation_apply.c runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c \
+  runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_relocation_apply
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_arm_branch_reloc.c \
+  runtime/guest/re_guest_arm_branch_reloc.c \
+  -o build/host-tests/test_re_guest_arm_branch_reloc
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_thumb16_branch_reloc.c \
+  runtime/guest/re_guest_thumb16_branch_reloc.c \
+  -o build/host-tests/test_re_guest_thumb16_branch_reloc
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_symbol_resolve.c \
   runtime/guest/re_guest_symbol_resolve.c \
   -o build/host-tests/test_re_guest_symbol_resolve
@@ -122,7 +177,7 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf_materialize.c \
   runtime/guest/re_guest_permission_finalize.c \
   runtime/guest/re_guest_relocation_apply.c \
-  runtime/guest/re_guest_symbol_resolve.c \
+  runtime/guest/re_guest_arm_branch_reloc.c runtime/guest/re_guest_thumb16_branch_reloc.c runtime/guest/re_guest_symbol_resolve.c \
   runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_memory_bus.c runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
@@ -175,6 +230,13 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_cpu_memory.c \
   runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
   -o build/host-tests/test_re_guest_cpu_transfer
+"$CC" "${CFLAGS[@]}" tests/test_s3e_aapcs32_cursor.c runtime/guest/s3e_aapcs32.c \
+  runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
+  -o build/host-tests/test_s3e_aapcs32_cursor
+"$CC" "${CFLAGS[@]}" tests/test_s3e_aapcs32_buffer.c \
+  runtime/guest/s3e_aapcs32.c runtime/guest/re_guest_memory.c \
+  runtime/guest/re_guest_memory_bus.c \
+  -o build/host-tests/test_s3e_aapcs32_buffer
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_imports.c \
   runtime/guest/re_guest_imports.c runtime/guest/s3e_aapcs32.c runtime/guest/re_guest_cpu.c \
   runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
@@ -340,6 +402,14 @@ fi
   app/src/main/cpp/re_s3e_file_bridge.c app/src/main/cpp/re_file_adapter.c \
   app/src/main/cpp/re_s3e_file_api_audit.c app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_re_s3e_file_bridge_dispatch_dtrz
+
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_trampoline.c \
+  runtime/guest/re_guest_trampoline.c \
+  -o build/host-tests/test_re_guest_trampoline
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_android_trampoline_backend.c \
+  app/src/main/cpp/re_guest_android_trampoline_backend.c \
+  runtime/guest/re_guest_trampoline.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_android_trampoline_backend
 
 for test in build/host-tests/test_*; do
   echo "RUN $test"

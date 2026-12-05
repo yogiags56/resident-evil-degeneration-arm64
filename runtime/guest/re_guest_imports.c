@@ -21,7 +21,7 @@ REGUESTIMPORTStatus re_guest_import_bind(REGUESTIMPORTTable *t,
                                           REGUESTIMPORTHandler h,
                                           void *user,
                                           uint32_t *ptr) {
-    if (!t || !h || !ptr) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !h || !ptr || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     if (t->count >= RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_CAPACITY;
     for (size_t i=0;i<t->count;i++)
         if (t->entries[i].symbol_index == id) return RE_IMPORT_E_DUPLICATE;
@@ -39,7 +39,7 @@ REGUESTIMPORTStatus re_guest_import_bind(REGUESTIMPORTTable *t,
 }
 REGUESTIMPORTStatus re_guest_import_bind_mapped(REGUESTIMPORTTable *t,
     uint32_t id, REGUESTIMPORTMappedHandler h, void *user, uint32_t *ptr) {
-    if (!t || !h || !ptr) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !h || !ptr || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     if (t->count >= RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_CAPACITY;
     for (size_t i=0;i<t->count;i++)
         if (t->entries[i].symbol_index == id) return RE_IMPORT_E_DUPLICATE;
@@ -56,6 +56,7 @@ REGUESTIMPORTStatus re_guest_import_bind_mapped(REGUESTIMPORTTable *t,
     return RE_IMPORT_OK;
 }
 static const REGUESTIMPORTBinding *find_id(const REGUESTIMPORTTable *t,uint32_t id) {
+    if (!t || t->count > RE_IMPORT_MAX_BINDINGS) return 0;
     for(size_t i=0;i<t->count;i++) if(t->entries[i].symbol_index==id) return &t->entries[i];
     return 0;
 }
@@ -76,7 +77,7 @@ REGUESTIMPORTStatus re_guest_import_patch_slot(const REGUESTIMPORTTable *t,
 
 int re_guest_import_is_trampoline_pc(const REGUESTIMPORTTable *t,
                                      uint32_t pc, int thumb_state) {
-    if (!t || !thumb_state) return 0;
+    if (!t || !thumb_state || t->count > RE_IMPORT_MAX_BINDINGS) return 0;
     for (size_t i=0;i<t->count;i++)
         if (t->entries[i].trampoline_address==pc) return 1;
     return 0;
@@ -85,7 +86,7 @@ int re_guest_import_is_trampoline_pc(const REGUESTIMPORTTable *t,
 REGUESTIMPORTStatus re_guest_import_patch_slot_mapped(
     const REGUESTIMPORTTable *t, uint32_t id, REGUESTMEMBUS *bus, uint32_t slot) {
     const REGUESTIMPORTBinding *b;
-    if (!t || !bus || !bus->memory) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !bus || !bus->memory || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     b=find_id(t,id);
     if (!b) return RE_IMPORT_E_UNBOUND;
     if (slot&3u) return RE_IMPORT_E_MEMORY;
@@ -103,13 +104,13 @@ REGUESTIMPORTStatus re_guest_import_dispatch_mapped(
     uint8_t stack[RE_IMPORT_MAPPED_STACK_BYTES];
     size_t available=0;
     uint32_t pc,lr;
-    if (!t || !cpu || !bus || !bus->memory) return RE_IMPORT_E_ARGUMENT;
+    if (!t || !cpu || !bus || !bus->memory || t->count > RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     pc=cpu->r[15];
     for(size_t i=0;i<t->count;i++)
         if(t->entries[i].trampoline_address==pc){b=&t->entries[i];break;}
     if(!b || !cpu->thumb) return RE_IMPORT_E_UNBOUND;
     if(!b->mapped_handler) return RE_IMPORT_E_HANDLER;
-    if(cpu->r[13]&3u) return RE_IMPORT_E_MEMORY;
+    if(cpu->r[13]&7u) return RE_IMPORT_E_ALIGNMENT;
     frame.r[0]=cpu->r[0];frame.r[1]=cpu->r[1];
     frame.r[2]=cpu->r[2];frame.r[3]=cpu->r[3];frame.sp=cpu->r[13];
     while(available<sizeof(stack)) {
@@ -129,6 +130,7 @@ REGUESTIMPORTStatus re_guest_import_dispatch_mapped(
         return hs==RE_IMPORT_E_UNBOUND?hs:RE_IMPORT_E_HANDLER;
     }
     lr=cpu->r[14];
+    if (!(lr&1u) && (lr&2u)) { *cpu=before; return RE_IMPORT_E_BAD_RETURN; }
     cpu->r[0]=result.r0;cpu->r[1]=result.r1;
     cpu->r[2]=result.r2;cpu->r[3]=result.r3;
     cpu->thumb=(uint8_t)(lr&1u);
@@ -145,12 +147,13 @@ REGUESTIMPORTStatus re_guest_import_dispatch(REGUESTIMPORTTable *t,
     REGUESTIMPORTStatus hs;
     uint32_t pc,lr;
     size_t stack_off=0;
-    if(!t||!cpu||!m||!m->bytes) return RE_IMPORT_E_ARGUMENT;
+    if(!t||!cpu||!m||!m->bytes||t->count>RE_IMPORT_MAX_BINDINGS) return RE_IMPORT_E_ARGUMENT;
     pc=cpu->r[15];
     for(size_t i=0;i<t->count;i++)
         if(t->entries[i].trampoline_address==pc) { b=&t->entries[i]; break; }
     if(!b || !cpu->thumb) return RE_IMPORT_E_UNBOUND;
-    if((cpu->r[13]&3u)!=0u) return RE_IMPORT_E_MEMORY;
+    if(!b->handler) return RE_IMPORT_E_HANDLER;
+    if((cpu->r[13]&7u)!=0u) return RE_IMPORT_E_ALIGNMENT;
     f.r[0]=cpu->r[0]; f.r[1]=cpu->r[1]; f.r[2]=cpu->r[2]; f.r[3]=cpu->r[3];
     f.sp=cpu->r[13];
     if(!guest_range(m,f.sp,0,&stack_off)) return RE_IMPORT_E_MEMORY;
@@ -158,11 +161,12 @@ REGUESTIMPORTStatus re_guest_import_dispatch(REGUESTIMPORTTable *t,
     f.stack_bytes=m->size-stack_off;
     hs=b->handler(&f,m,b->user,&result);
     if(hs!=RE_IMPORT_OK) return hs==RE_IMPORT_E_UNBOUND?hs:RE_IMPORT_E_HANDLER;
+    lr=cpu->r[14];
+    if (!(lr&1u) && (lr&2u)) return RE_IMPORT_E_BAD_RETURN;
     cpu->r[0]=result.r0;
     cpu->r[1]=result.r1;
     cpu->r[2]=result.r2;
     cpu->r[3]=result.r3;
-    lr=cpu->r[14];
     cpu->thumb=(uint8_t)(lr&1u);
     cpu->r[15]=lr&(cpu->thumb?~1u:~3u);
     return RE_IMPORT_OK;

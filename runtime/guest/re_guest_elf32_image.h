@@ -16,6 +16,7 @@ enum {
     RE_GUEST_ELF32_EM_ARM = 40u,
     RE_GUEST_ELF32_PT_LOAD = 1u,
     RE_GUEST_ELF32_PT_DYNAMIC = 2u,
+    RE_GUEST_ELF32_PT_TLS = 7u,
     RE_GUEST_ELF32_PF_X = 1u,
     RE_GUEST_ELF32_PF_W = 2u,
     RE_GUEST_ELF32_PF_R = 4u
@@ -44,6 +45,8 @@ typedef struct {
     uint8_t dynamic_count;
     uint16_t load_overlap_count;
     uint8_t entry_in_executable_load;
+    uint8_t tls_present;
+    REGUESTELF32PROGRAMHEADER tls;
     REGUESTELF32PROGRAMHEADER program_headers[RE_GUEST_ELF32_MAX_PROGRAM_HEADERS];
 } REGUESTELF32IMAGE;
 
@@ -61,7 +64,9 @@ typedef enum {
     RE_GUEST_ELF32_E_SEGMENT_SIZE = -609,
     RE_GUEST_ELF32_E_ALIGNMENT = -610,
     RE_GUEST_ELF32_E_OVERLAP = -611,
-    RE_GUEST_ELF32_E_CAPACITY = -612
+    RE_GUEST_ELF32_E_CAPACITY = -612,
+    RE_GUEST_ELF32_E_TLS_COUNT = -613,
+    RE_GUEST_ELF32_E_TLS_LAYOUT = -614
 } REGUESTELF32Status;
 
 /*

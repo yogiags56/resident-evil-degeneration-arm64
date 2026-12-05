@@ -6,6 +6,15 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
+/* All pointers in this descriptor are borrowed for the duration of the
+ * pipeline call. The metadata decoder writes symbols and decoded_relocations;
+ * relocation planning writes prepared_relocations; the batch loader writes
+ * segment buffers. These arrays are per-module scratch, not part of the
+ * pipeline workspace. A failed call may leave them partially modified even
+ * though guest mappings and workspace metadata are rolled back. Discard or
+ * reinitialize all affected scratch before retry. Keep each array alive and
+ * exclusive to this in-flight call; do not share writable arrays concurrently.
+ */
 typedef struct {
     const char *module_name; /* Root fallback name; non-root modules require DT_SONAME. */
     const uint8_t *elf_bytes;
@@ -47,6 +56,26 @@ typedef enum {
  * is absent. Other modules must provide DT_SONAME. Only the root-reachable
  * dependency closure is linked and loaded. No filesystem search or host
  * dynamic linker is used. */
+typedef struct {
+    REGUESTELF32PIPELINERESULT pending;
+    REGUESTELF32MODULEDESC desc[RE_GUEST_ELF32_MAX_MODULES];
+    const char *needed_names[RE_GUEST_ELF32_MAX_MODULES][RE_GUEST_ELF32_MAX_MODULE_NEEDED];
+    REGUESTELF32PROVIDERMODULE provider_modules[RE_GUEST_ELF32_MAX_MODULES];
+    REGUESTELF32BATCHITEM batch[RE_GUEST_ELF32_MAX_MODULES];
+    REGUESTELF32LOADREQUEST requests[RE_GUEST_ELF32_MAX_MODULES];
+    REGUESTELF32BATCHRESULT loaded;
+} REGUESTELF32PIPELINEWORKSPACE;
+/* Workspace is exclusively owned by one in-flight call: it is not reentrant
+ * or safe for concurrent loads. The pipeline clears all workspace fields at
+ * call entry and on every failure. Caller-owned module buffers, symbol and
+ * relocation scratch, provider_scratch, and result storage are not cleared;
+ * discard/reinitialize mutated scratch after a failed load. */
+REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
+    REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
+    size_t module_count,const char *root_name,REGUESTSYMBOL *provider_scratch,
+    size_t provider_capacity,REGUESTELF32PIPELINEWORKSPACE *workspace,
+    REGUESTELF32PIPELINERESULT *result,size_t *failed_module,
+    size_t *failed_index,int *inner_status);
 REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline(
     REGUESTMEMORY *memory,const REGUESTELF32PIPELINEMODULE *modules,
     size_t module_count,const char *root_name,

@@ -47,7 +47,7 @@ int main(void) {
     rt.cpu.r[13]=0x50000081u; rt.cpu.r[14]=0x50000021u;
     assert(re_guest_runtime_step(&rt)==RE_RUNTIME_E_IMPORT);
     assert(rt.fault_valid && rt.fault_pc==(tramp&~1u) &&
-           rt.last_import_status==RE_IMPORT_E_MEMORY &&
+           rt.last_import_status==RE_IMPORT_E_ALIGNMENT &&
            rt.last_stop_status==RE_RUNTIME_E_IMPORT);
     /* Guest instruction fetch fault is distinguishable from import failure. */
     re_guest_runtime_init(&rt,&mem,&imports,0x4A000070u,0x4FFFFFFEu,1);
