@@ -16,11 +16,13 @@ typedef enum {
     RE_GUEST_ELF32_BOOT_E_ARGUMENT=-800,
     RE_GUEST_ELF32_BOOT_E_ROOT=-801,
     RE_GUEST_ELF32_BOOT_E_ENTRY=-802,
-    RE_GUEST_ELF32_BOOT_E_STACK=-803
+    RE_GUEST_ELF32_BOOT_E_STACK=-803,
+    RE_GUEST_ELF32_BOOT_E_GRAPH=-804
 } REGUESTELF32BOOTStatus;
 /* Initialize, but do not run, the root executable after the pipeline and
  * constructor sequence have completed. stack_top must have 256 readable/
- * writable bytes below it and be 8-byte aligned.
+ * writable bytes below it and be 8-byte aligned. The pipeline graph/order
+ * and loaded-module counts are revalidated before any result array is read.
  */
 REGUESTELF32BOOTStatus re_guest_elf32_start_root_runtime(
     REGUESTMEMBUS *bus,REGUESTIMPORTTable *imports,
