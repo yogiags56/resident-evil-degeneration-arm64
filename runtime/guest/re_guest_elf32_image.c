@@ -30,6 +30,7 @@ REGUESTELF32Status re_guest_elf32_parse_image(
     uint16_t type, machine, ehsize, phentsize, phnum;
     uint32_t version, entry, phoff;
     int little;
+    size_t tls_index = RE_GUEST_ELF32_MAX_PROGRAM_HEADERS;
 
     if (failed_program_header) *failed_program_header = 0u;
     if (!bytes || !image) return RE_GUEST_ELF32_E_ARGUMENT;
@@ -110,6 +111,13 @@ REGUESTELF32Status re_guest_elf32_parse_image(
         }
 
         if (h->type == RE_GUEST_ELF32_PT_DYNAMIC) image->dynamic_count++;
+        if (h->type == RE_GUEST_ELF32_PT_TLS) {
+            if (tls_index != RE_GUEST_ELF32_MAX_PROGRAM_HEADERS) {
+                if (failed_program_header) *failed_program_header = i;
+                return RE_GUEST_ELF32_E_TLS_COUNT;
+            }
+            tls_index = i;
+        }
         if (h->type != RE_GUEST_ELF32_PT_LOAD || !h->memory_size) continue;
 
         image->load_count++;
@@ -132,6 +140,36 @@ REGUESTELF32Status re_guest_elf32_parse_image(
         }
     }
     if (!image->load_count) return RE_GUEST_ELF32_E_PROGRAM_HEADERS;
+    if (tls_index != RE_GUEST_ELF32_MAX_PROGRAM_HEADERS) {
+        const REGUESTELF32PROGRAMHEADER *tls = &image->program_headers[tls_index];
+        uint64_t tls_mem_end = (uint64_t)tls->virtual_address + tls->memory_size;
+        uint64_t tls_file_end = (uint64_t)tls->offset + tls->file_size;
+        int contained = 0;
+        if (!tls->memory_size ||
+            (tls->alignment > 1u && !power_of_two(tls->alignment))) {
+            if (failed_program_header) *failed_program_header = tls_index;
+            return RE_GUEST_ELF32_E_TLS_LAYOUT;
+        }
+        for (size_t i = 0; i < image->program_header_count; ++i) {
+            const REGUESTELF32PROGRAMHEADER *load = &image->program_headers[i];
+            uint64_t load_mem_end, load_file_end;
+            if (load->type != RE_GUEST_ELF32_PT_LOAD) continue;
+            load_mem_end = (uint64_t)load->virtual_address + load->memory_size;
+            load_file_end = (uint64_t)load->offset + load->file_size;
+            if (tls->virtual_address >= load->virtual_address &&
+                tls_mem_end <= load_mem_end &&
+                tls->offset >= load->offset && tls_file_end <= load_file_end) {
+                contained = 1;
+                break;
+            }
+        }
+        if (!contained) {
+            if (failed_program_header) *failed_program_header = tls_index;
+            return RE_GUEST_ELF32_E_TLS_LAYOUT;
+        }
+        image->tls = *tls;
+        image->tls_present = 1u;
+    }
     if (failed_program_header) *failed_program_header = phnum;
     return RE_GUEST_ELF32_OK;
 }
