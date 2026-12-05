@@ -21,7 +21,7 @@ static void phdr(uint8_t *p, uint32_t type, uint32_t offset,
     put32(p+20,memsz,little); put32(p+24,flags,little); put32(p+28,align,little);
 }
 static void valid_elf(uint8_t *b, int little) {
-    memset(b,0,192); b[0]=0x7f; b[1]='E'; b[2]='L'; b[3]='F';
+    memset(b,0,224); b[0]=0x7f; b[1]='E'; b[2]='L'; b[3]='F';
     b[4]=1; b[5]=(uint8_t)(little?1:2); b[6]=1;
     put16(b+16,RE_GUEST_ELF32_ET_EXEC,little);
     put16(b+18,RE_GUEST_ELF32_EM_ARM,little);
@@ -36,7 +36,7 @@ static void valid_elf(uint8_t *b, int little) {
         RE_GUEST_ELF32_PF_R|RE_GUEST_ELF32_PF_W,4,little);
 }
 int main(void) {
-    uint8_t bytes[160]; REGUESTELF32IMAGE image; size_t failed=999;
+    uint8_t bytes[224]; REGUESTELF32IMAGE image; size_t failed=999;
     valid_elf(bytes,1);
     assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_OK);
     assert(image.type==RE_GUEST_ELF32_ET_EXEC && image.machine==RE_GUEST_ELF32_EM_ARM);
@@ -49,6 +49,7 @@ int main(void) {
 
     valid_elf(bytes,1);
     put16(bytes+44,4,1);
+    put32(bytes+84+20,32,1);
     phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
         RE_GUEST_ELF32_PF_R,4,1);
     assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_OK);
@@ -59,7 +60,7 @@ int main(void) {
     valid_elf(bytes,1); put16(bytes+44,4,1);
     phdr(bytes+148,RE_GUEST_ELF32_PT_TLS,0x80,0x2000,4,16,
         RE_GUEST_ELF32_PF_R,4,1);
-    put32(bytes+148+8,0x2004,1);
+    put32(bytes+148+8,0x2020,1);
     assert(re_guest_elf32_parse_image(bytes,sizeof(bytes),&image,&failed)==RE_GUEST_ELF32_E_TLS_LAYOUT && failed==3);
 
     valid_elf(bytes,1); put16(bytes+44,4,1);
