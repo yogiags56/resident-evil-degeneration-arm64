@@ -102,6 +102,8 @@ int main(void) {
             RE_GUEST_ELF32_RELOC_PLAN_E_TLS_MODEL);
         assert(failed==0&&memcmp(output,before,sizeof(output))==0);
         symbols[1].type=0u;
+        /* Restore the RELATIVE record used by the range/symbol tests below. */
+        input[0]=(REGUESTELF32LINKRELOCATION){0x2000,1,RE_ARM_R_RELATIVE,0,0,0};
     }
     input[0].offset=0xfffffff0u;
     assert(re_guest_elf32_prepare_relocations(&dynamic,symbols,4,input,1,
