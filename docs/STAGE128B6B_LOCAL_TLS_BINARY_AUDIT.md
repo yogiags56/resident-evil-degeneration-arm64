@@ -69,7 +69,14 @@ The original game executable at `assets/biohazard.s3e` is an LZMA-alone-compress
 
 ## ABI interpretation guardrails
 
-The Arm ABI Addenda32 defines a Linux-on-Arm TLS addressing contract, including a DTV module index, a reserved DTV index 0, the general dynamic model and static initial-exec access. The donor audit must check more than the literal relocation name `R_ARM_TLS_DTPMOD32`. It must also inventory `R_ARM_TLS_GD32`, `R_ARM_TLS_LDM32`, `R_ARM_TLS_DTPOFF32`, `R_ARM_TLS_LDO32`, `R_ARM_TLS_IE32`, `R_ARM_TLS_TPOFF32`, `R_ARM_TLS_LE32`, instruction-specific relocation forms, `PT_TLS`, `STT_TLS`, and disassembly/calls around both resolver spellings.
+The Arm ABI Addenda32 2025Q4, section 4.3, defines the Linux-on-Arm TLS addressing contract. The most general address calculation is `(tp[0])[GOT_S[0]] + GOT_S[1]`; the application module uses DTV index 1 and index 0 is reserved for the run-time system. The general dynamic model passes the address of the GOT pair to `__tls_get_addr`; the ABI also describes local-dynamic, initial-exec and local-exec models.
+
+The audit therefore must check more than `R_ARM_TLS_DTPMOD32` and `R_ARM_TLS_DTPOFF32`. Inventory the dynamic relocations `R_ARM_TLS_DESC`, `R_ARM_TLS_DTPMOD32`, `R_ARM_TLS_DTPOFF32`, and `R_ARM_TLS_TPOFF32`; static-model relocations `R_ARM_TLS_GD32`, `R_ARM_TLS_LDM32`, `R_ARM_TLS_LDO32`, `R_ARM_TLS_IE32`, `R_ARM_TLS_LE32`, `R_ARM_TLS_LDO12`, `R_ARM_TLS_LE12`, and `R_ARM_TLS_IE12GP`; and experimental TLSDESC sequence forms `R_ARM_TLS_GOTDESC`, `R_ARM_TLS_CALL`, `R_ARM_TLS_DESCSEQ`, `R_ARM_THM_TLS_CALL`, `R_ARM_THM_TLS_DESCSEQ16`, and `R_ARM_THM_TLS_DESCSEQ32`. The auditor recognizes both `R_ARM_TLS_*` and `R_ARM_THM_TLS_*` spellings. It also records `PT_TLS`, `STT_TLS`, and disassembly/calls around both resolver spellings.
+
+References:
+- Arm, [AAELF32 — ELF for the Arm Architecture, section 5.6.1.9, Relocations for thread-local storage](https://github.com/ARM-software/abi-aa/blob/main/aaelf32/aaelf32.rst)
+- Arm, [Addenda32 2025Q4, section 4.3, Linux for Arm TLS addressing](https://github.com/ARM-software/abi-aa/blob/main/addenda32/addenda32.rst)
+- Android Bionic, [ELF TLS notes](https://android.googlesource.com/platform/bionic/+/master/docs/elf-tls.md)
 
 Android Bionic ELF TLS notes are useful host-implementation context, but the guest memory layout and relocation semantics must remain the Linux AArch32 contract, not an assumed copy of the AArch64 host's internal Bionic TCB.
 
