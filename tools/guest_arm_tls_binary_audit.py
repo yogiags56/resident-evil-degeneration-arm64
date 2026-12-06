@@ -152,10 +152,12 @@ def _audit_object(
     tool_version: str,
     timeout: int,
 ) -> dict[str, Any]:
-    with tempfile.NamedTemporaryFile(prefix="re-tls-audit-", suffix=".so") as tmp:
-        tmp.write(data)
-        tmp.flush()
-        file_path = Path(tmp.name)
+    # Close the temporary file before invoking readelf. Windows does not
+    # permit a second process to reopen a NamedTemporaryFile while its handle
+    # is still open with the default sharing flags.
+    with tempfile.TemporaryDirectory(prefix="re-tls-audit-") as temp_dir:
+        file_path = Path(temp_dir) / "audit-input.so"
+        file_path.write_bytes(data)
         outputs = {
             option: _run_readelf(tool, option, file_path, timeout)
             for option in ("-hW", "-lW", "-dW", "-rW", "-sW")
