@@ -1,4 +1,5 @@
 import importlib.util
+import hashlib
 import tempfile
 import unittest
 import zipfile
@@ -136,6 +137,62 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                  mock.patch.object(audit.subprocess, "run", return_value=version):
                 with self.assertRaises(audit.TLSAuditError):
                     audit.audit_input(path, member="lib/armeabi/libjirobiodg.so")
+
+
+    def test_expected_standalone_elf_hash_is_enforced_and_reported(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "libguest.so"
+            payload = b"\\x7fELFsynthetic-hash-pinned"
+            path.write_bytes(payload)
+            digest = hashlib.sha256(payload).hexdigest()
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="GNU readelf 2.44", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \\
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+                 mock.patch.object(audit, "_run_readelf", side_effect=[
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                 ]):
+                result = audit.audit_input(path, expected_input_sha256=digest, expected_object_sha256=digest)
+            self.assertTrue(result["hash_verification"]["input_verified"])
+            self.assertTrue(result["hash_verification"]["object_verified"])
+            with self.assertRaisesRegex(audit.TLSAuditError, "input SHA-256 mismatch"):
+                audit.audit_input(path, expected_input_sha256="0" * 64)
+            with self.assertRaisesRegex(audit.TLSAuditError, "object SHA-256 mismatch"):
+                audit.audit_input(path, expected_object_sha256="0" * 64)
+
+    def test_expected_apk_member_hash_is_enforced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "donor.apk"
+            payload = b"\\x7fELForiginal-arm-dso"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("lib/armeabi/libjirobiodg.so", payload)
+            input_digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            object_digest = hashlib.sha256(payload).hexdigest()
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \\
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+                 mock.patch.object(audit, "_run_readelf", side_effect=[
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                 ]):
+                result = audit.audit_input(
+                    path, member="lib/armeabi/libjirobiodg.so",
+                    expected_input_sha256=input_digest,
+                    expected_object_sha256=object_digest
+                )
+            self.assertTrue(result["hash_verification"]["input_verified"])
+            self.assertTrue(result["hash_verification"]["object_verified"])
+            self.assertEqual(result["objects_scanned"], 1)
+            with self.assertRaisesRegex(audit.TLSAuditError, "object SHA-256 mismatch"):
+                audit.audit_input(
+                    path, member="lib/armeabi/libjirobiodg.so",
+                    expected_object_sha256="0" * 64
+                )
+
+    def test_expected_hash_must_be_64_hex_characters(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "input.bin"
+            path.write_bytes(b"\\x7fELF")
+            with self.assertRaisesRegex(audit.TLSAuditError, "64 hexadecimal"):
+                audit.audit_input(path, expected_input_sha256="not-a-hash")
 
     def test_rejects_xe3u_as_not_elf(self):
         with tempfile.TemporaryDirectory() as tmp:
