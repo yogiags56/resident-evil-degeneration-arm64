@@ -3,9 +3,9 @@
 #include <stdint.h>
 #include <stdio.h>
 int main(void) {
- REGUESTTLSREGISTRY r;REGUESTTLSDTV a,b;REGUESTTLSBLOCK ba={0},bb={0},bad={0};REGUESTMEMORY mem;
+ REGUESTTLSREGISTRY r;REGUESTTLSDTV a,b,bad_dtv;REGUESTTLSBLOCK ba={0},bb={0},bad={0};REGUESTMEMORY mem;
  _Alignas(16) uint8_t sa[64],sb[64],sx[16];const uint8_t ia[]={1,2,3,4},ib[]={9,8,7,6,5,4};uint32_t ma=0,mb=0;
- re_guest_tls_registry_init(&r);re_guest_tls_dtv_init(&a);re_guest_tls_dtv_init(&b);re_guest_memory_init(&mem);
+ re_guest_tls_registry_init(&r);re_guest_tls_dtv_init(&a);re_guest_tls_dtv_init(&b);re_guest_tls_dtv_init(&bad_dtv);re_guest_memory_init(&mem);
  assert(re_guest_tls_register_module(&r,16,32,4,ia,&ma)==RE_GUEST_TLS_MODULE_OK);
  assert(re_guest_tls_register_module(&r,8,24,6,ib,&mb)==RE_GUEST_TLS_MODULE_OK);
  assert(ma==1u&&mb==2u&&r.count==2u&&re_guest_tls_find_module(&r,ma)->memory_size==32u);
@@ -23,7 +23,8 @@ int main(void) {
  assert(re_guest_tls_dtv_unbind(&a,ma)==RE_GUEST_TLS_MODULE_OK&&!re_guest_tls_dtv_lookup(&a,ma));
  assert(re_guest_tls_dtv_lookup(&b,ma)!=NULL);
  assert(re_guest_tls_create(&bad,&mem,0x62000200,sx,sizeof(sx),ia,sizeof(ia),0)==RE_GUEST_TLS_OK);
- assert(re_guest_tls_dtv_bind(&b,&r,ma,&bad)==RE_GUEST_TLS_MODULE_E_LAYOUT);
+ assert(re_guest_tls_dtv_bind(&bad_dtv,&r,ma,&bad)==RE_GUEST_TLS_MODULE_E_LAYOUT);
+ assert(bad_dtv.count==0u&&re_guest_tls_dtv_lookup(&b,ma)!=NULL);
  assert(re_guest_tls_destroy(&bad,&mem)==RE_GUEST_TLS_OK);
  assert(re_guest_tls_destroy(&ba,&mem)==RE_GUEST_TLS_OK);assert(re_guest_tls_destroy(&bb,&mem)==RE_GUEST_TLS_OK);
  assert(re_guest_memory_region_count(&mem)==0u);puts("Guest TLS module registry and DTV tests: PASS");return 0;
