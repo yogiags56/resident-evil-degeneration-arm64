@@ -246,6 +246,12 @@ def audit_input(
                         raise TLSAuditError(f"could not read APK member {info.filename}: {exc}") from exc
                     if not data.startswith(b"\x7fELF"):
                         continue
+                    object_sha256 = hashlib.sha256(data).hexdigest()
+                    if expected_object_sha256 and object_sha256 != expected_object_sha256:
+                        raise TLSAuditError(
+                            f"object SHA-256 mismatch for {info.filename}: "
+                            f"expected {expected_object_sha256}, got {object_sha256}"
+                        )
                     reports.append(
                         _audit_object(info.filename, data, input_path, tool, tool_version, timeout)
                     )
@@ -255,7 +261,12 @@ def audit_input(
             raise TLSAuditError("Selected APK members did not contain ELF files")
         input_kind = "apk"
     else:
-        data = input_path.read_bytes()
+        data = input_data
+        object_sha256 = hashlib.sha256(data).hexdigest()
+        if expected_object_sha256 and object_sha256 != expected_object_sha256:
+            raise TLSAuditError(
+                f"object SHA-256 mismatch: expected {expected_object_sha256}, got {object_sha256}"
+            )
         if not data.startswith(b"\x7fELF"):
             raise TLSAuditError(
                 "input is neither an APK/ZIP with native libraries nor an ELF file. "
