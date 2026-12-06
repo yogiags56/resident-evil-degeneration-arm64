@@ -1,0 +1,82 @@
+# Stage 128B.6B — Local ARM TLS binary evidence audit
+
+## Goal
+
+Provide a repeatable, read-only local audit of the original Android APK and its ELF32 ARM shared objects before choosing the guest AArch32 TLS ABI implementation.
+
+This stage is a tooling and evidence checkpoint. It does not implement TCB/DTV guest memory, `__tls_get_addr`, thread-pointer switching, or original game startup.
+
+## New tool
+
+`tools/guest_arm_tls_binary_audit.py`
+
+The tool accepts:
+- a standalone ELF file; or
+- an APK/ZIP and scans native objects under `lib/**/*.so`.
+
+For each ELF object it records:
+- SHA-256 and byte size;
+- ELF class, byte order, type and machine from `readelf -hW`;
+- every program-header row whose type is `TLS` from `readelf -lW`;
+- ARM TLS relocation rows from `readelf -rW`;
+- TLS/resolver symbol rows from `readelf -sW`;
+- direct `DT_NEEDED` entries and TLS-related dynamic tags from `readelf -dW`;
+- tool path and version used to obtain the evidence.
+
+It uses argument arrays (no shell), is read-only, does not execute the input, does not alter the APK, and writes only a derived JSON report when requested.
+
+## Windows usage
+
+Use the `llvm-readelf.exe` supplied by the Android NDK. Example PowerShell invocation:
+
+```powershell
+$ReadElf = "$env:ANDROID_NDK_HOME\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-readelf.exe"
+python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --json reports\LOCAL_TLS_AUDIT.json
+```
+
+To audit only the known original DSO:
+
+```powershell
+python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --member lib/armeabi/libjirobiodg.so --json reports\LIBJIROBIODG_TLS_AUDIT.json
+```
+
+For a standalone DSO:
+
+```powershell
+python tools\guest_arm_tls_binary_audit.py "C:\Research\libjirobiodg.so" --readelf $ReadElf --json reports\LIBJIROBIODG_TLS_AUDIT.json
+```
+
+Keep the APK, extracted ELF files and generated local reports out of Git. The original commercial APK is not included in this repository.
+
+## Existing binary evidence — what is and is not established
+
+Stage 97 recorded the user-supplied APK SHA-256 as:
+
+`6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2`
+
+It also recorded the original `lib/armeabi/libjirobiodg.so` as ELF32 little-endian EM_ARM ET_DYN EABI5, size 431,528 bytes, SHA-256:
+
+`ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0`
+
+Stage 123O reported 4,057 dynamic relocations in that DSO:
+- 3,920 `R_ARM_RELATIVE`;
+- 135 `R_ARM_JUMP_SLOT`;
+- 2 `R_ARM_ABS32`.
+
+The published manifest does not contain a PT_TLS program-header inventory and does not claim a TLS access model. Although the summarized relocation classes contain no `R_ARM_TLS_*` entries, the missing program-header audit means we should not yet record a complete "no TLS" conclusion for the DSO. Run this new tool against the exact APK hash (or its DSO hash) to capture and preserve the missing evidence.
+
+The original game executable at `assets/biohazard.s3e` is an LZMA-alone-compressed XE3U image, not an ELF. This tool intentionally does not parse it as ELF. Game-code TLS callsites, if relevant to the S3E runtime, require a separate XE3U code/fixup analysis path. Do not confuse the DSO's ELF relocations with XE3U's proprietary fixup table.
+
+## ABI interpretation guardrails
+
+The Arm ABI Addenda32 defines a Linux-on-Arm TLS addressing contract, including a DTV module index, a reserved DTV index 0, the general dynamic model and static initial-exec access. The donor audit must check more than the literal relocation name `R_ARM_TLS_DTPMOD32`. It must also inventory `R_ARM_TLS_GD32`, `R_ARM_TLS_LDM32`, `R_ARM_TLS_DTPOFF32`, `R_ARM_TLS_LDO32`, `R_ARM_TLS_IE32`, `R_ARM_TLS_TPOFF32`, `R_ARM_TLS_LE32`, instruction-specific relocation forms, `PT_TLS`, `STT_TLS`, and disassembly/calls around both resolver spellings.
+
+Android Bionic ELF TLS notes are useful host-implementation context, but the guest memory layout and relocation semantics must remain the Linux AArch32 contract, not an assumed copy of the AArch64 host's internal Bionic TCB.
+
+## Acceptance
+
+- Unit tests cover PT_TLS and ARM TLS relocation reporting.
+- APK member scanning excludes non-ELF game assets such as `biohazard.s3e`.
+- No source or binary is executed during the audit.
+- A real report is generated locally from the exact hash-pinned donor APK before Stage 128B.7 is designed.
+- The actual game TLS access model remains marked unknown until the ELF and XE3U paths are audited where applicable.
