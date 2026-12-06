@@ -6,7 +6,7 @@
 int main(void) {
  REGUESTTLSREGISTRY registry;REGUESTTLSBLOCK unused={0};REGUESTTLSTHREAD a={0},b={0},small={0};
  REGUESTMEMORY memory;const REGUESTTLSDTVENTRY *ea=NULL,*eb=NULL;
- _Alignas(4096) uint8_t arena_a[4096],arena_b[4096],arena_small[64];
+ _Alignas(4096) uint8_t arena_a[4096],arena_b[4096],arena_small[63];
  const uint8_t image_a[]={0x11,0x22,0x33,0x44},image_b[]={0x91,0x82,0x73};
  uint32_t ma=0,mb=0;
  (void)unused;
