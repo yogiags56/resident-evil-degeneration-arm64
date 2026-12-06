@@ -31,19 +31,19 @@ Use the `llvm-readelf.exe` supplied by the Android NDK. Example PowerShell invoc
 
 ```powershell
 $ReadElf = "$env:ANDROID_NDK_HOME\toolchains\llvm\prebuilt\windows-x86_64\bin\llvm-readelf.exe"
-python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --json reports\LOCAL_TLS_AUDIT.json
+python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --expected-input-sha256 6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2 --json reports\LOCAL_TLS_AUDIT.json
 ```
 
 To audit only the known original DSO:
 
 ```powershell
-python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --member lib/armeabi/libjirobiodg.so --json reports\LIBJIROBIODG_TLS_AUDIT.json
+python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --member lib/armeabi/libjirobiodg.so --expected-input-sha256 6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2 --expected-object-sha256 ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0 --json reports\LIBJIROBIODG_TLS_AUDIT.json
 ```
 
 For a standalone DSO:
 
 ```powershell
-python tools\guest_arm_tls_binary_audit.py "C:\Research\libjirobiodg.so" --readelf $ReadElf --json reports\LIBJIROBIODG_TLS_AUDIT.json
+python tools\guest_arm_tls_binary_audit.py "C:\Research\libjirobiodg.so" --readelf $ReadElf --expected-object-sha256 ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0 --json reports\LIBJIROBIODG_TLS_AUDIT.json
 ```
 
 Keep the APK, extracted ELF files and generated local reports out of Git. The original commercial APK is not included in this repository.
