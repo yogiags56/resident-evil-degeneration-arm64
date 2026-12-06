@@ -78,6 +78,30 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             self.assertEqual(result["objects_scanned"], 1)
             self.assertTrue(result["objects"][0]["evidence"]["pt_tls"]["present"])
 
+
+    def test_readelf_can_reopen_temp_elf_file_before_scan(self):
+        observed = []
+        def fake_readelf(tool, option, file_path, timeout):
+            # This second open models readelf.exe opening the temporary input.
+            with open(file_path, "rb") as stream:
+                observed.append(stream.read())
+            return {
+                "-hW": HEADER,
+                "-lW": PROGRAM_HEADERS,
+                "-dW": DYNAMIC,
+                "-rW": RELOCATIONS,
+                "-sW": SYMBOLS,
+            }[option]
+
+        with mock.patch.object(audit, "_run_readelf", side_effect=fake_readelf):
+            result = audit._audit_object(
+                "libguest.so", b"\\x7fELFsynthetic", Path("libguest.so"),
+                "readelf.exe", "GNU readelf 2.44", 5
+            )
+        self.assertEqual(len(observed), 5)
+        self.assertTrue(all(item == b"\\x7fELFsynthetic" for item in observed))
+        self.assertTrue(result["evidence"]["pt_tls"]["present"])
+
     def test_apk_scans_native_dso_but_skips_non_elf_asset(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "original.apk"
