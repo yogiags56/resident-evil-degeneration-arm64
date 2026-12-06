@@ -19,7 +19,7 @@ import zipfile
 from pathlib import Path
 from typing import Any
 
-TLS_RELOCATION = re.compile(r"\bR_ARM_TLS_[A-Z0-9_]+\b")
+TLS_RELOCATION = re.compile(r"\bR_ARM_(?:THM_)?TLS_[A-Z0-9_]+\b")
 TLS_SYMBOL_TYPE = re.compile(r"\bTLS\b")
 TLS_RESOLVER_NAMES = ("__tls_get_addr", "___tls_get_addr", "__aeabi_read_tp")
 
