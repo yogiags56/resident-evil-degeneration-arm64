@@ -104,7 +104,7 @@ def summarize_readelf(
         or any(name in line for name in TLS_RESOLVER_NAMES)
     ]
     needed_lines = [
-        line.rstrip()
+        line.strip()
         for line in dynamic.splitlines()
         if re.search(r"\(NEEDED\)", line)
     ]
