@@ -1,0 +1,281 @@
+#!/usr/bin/env python3
+"""Read-only TLS evidence audit for locally supplied ELF32 ARM DSOs or APKs.
+
+The tool never executes guest code and never modifies an APK/ELF input. For an APK,
+it scans lib/**/*.so entries and reports PT_TLS, ARM TLS relocations, TLS symbols,
+and resolver references using a local readelf/llvm-readelf executable.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Any
+
+TLS_RELOCATION = re.compile(r"\bR_ARM_(?:THM_)?TLS_[A-Z0-9_]+\b")
+TLS_SYMBOL_TYPE = re.compile(r"\bTLS\b")
+TLS_RESOLVER_NAMES = ("__tls_get_addr", "___tls_get_addr", "__aeabi_read_tp")
+
+
+class TLSAuditError(ValueError):
+    """Invalid input or unavailable static-analysis tool."""
+
+
+def _resolve_readelf(requested: str) -> str:
+    if requested != "auto":
+        resolved = shutil.which(requested)
+        if resolved:
+            return resolved
+        candidate = Path(requested)
+        if candidate.is_file():
+            return str(candidate.resolve())
+        raise TLSAuditError(f"readelf tool not found: {requested}")
+    for name in ("llvm-readelf", "readelf"):
+        resolved = shutil.which(name)
+        if resolved:
+            return resolved
+    raise TLSAuditError(
+        "No readelf tool found. Install GNU binutils or LLVM, or pass --readelf "
+        "with the full executable path (for example Android NDK llvm-readelf)."
+    )
+
+
+def _run_readelf(tool: str, option: str, file_path: Path, timeout: int) -> str:
+    try:
+        result = subprocess.run(
+            [tool, option, str(file_path)],
+            check=False,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise TLSAuditError(f"readelf timed out while running {option}") from exc
+    except OSError as exc:
+        raise TLSAuditError(f"could not execute readelf: {exc}") from exc
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise TLSAuditError(
+            f"readelf {option} failed for {file_path.name}: "
+            f"{detail[:1200] or f'exit {result.returncode}'}"
+        )
+    return result.stdout
+
+
+def summarize_readelf(
+    header: str, program_headers: str, dynamic: str, relocations: str, symbols: str
+) -> dict[str, Any]:
+    """Extract TLS-specific records while preserving the exact readelf evidence."""
+    header_fields: dict[str, str] = {}
+    for line in header.splitlines():
+        match = re.match(r"^\s*(Class|Data|Type|Machine|Flags):\s*(.*?)\s*$", line)
+        if match:
+            header_fields[match.group(1).lower()] = match.group(2)
+
+    pt_tls_lines = [
+        line.rstrip()
+        for line in program_headers.splitlines()
+        if re.match(r"^\s*TLS\s", line)
+    ]
+    tls_relocation_lines = [
+        line.rstrip()
+        for line in relocations.splitlines()
+        if TLS_RELOCATION.search(line)
+    ]
+    resolver_relocation_lines = [
+        line.rstrip()
+        for line in relocations.splitlines()
+        if any(name in line for name in TLS_RESOLVER_NAMES)
+        and line.rstrip() not in tls_relocation_lines
+    ]
+    tls_symbol_lines = [
+        line.rstrip()
+        for line in symbols.splitlines()
+        if TLS_SYMBOL_TYPE.search(line)
+        or any(name in line for name in TLS_RESOLVER_NAMES)
+    ]
+    needed_lines = [
+        line.strip()
+        for line in dynamic.splitlines()
+        if re.search(r"\(NEEDED\)", line)
+    ]
+    dynamic_tls_lines = [
+        line.rstrip()
+        for line in dynamic.splitlines()
+        if re.search(r"TLS|FLAGS", line, re.IGNORECASE)
+    ]
+
+    return {
+        "elf": header_fields,
+        "pt_tls": {
+            "present": bool(pt_tls_lines),
+            "count": len(pt_tls_lines),
+            "entries": pt_tls_lines,
+        },
+        "tls_relocations": {
+            "count": len(tls_relocation_lines),
+            "entries": tls_relocation_lines,
+        },
+        "resolver_relocations": {
+            "count": len(resolver_relocation_lines),
+            "entries": resolver_relocation_lines,
+        },
+        "tls_and_resolver_symbols": {
+            "count": len(tls_symbol_lines),
+            "entries": tls_symbol_lines,
+        },
+        "dynamic_dependencies": needed_lines,
+        "dynamic_tls_metadata": dynamic_tls_lines,
+        "interpretation_limits": [
+            "No PT_TLS header means only that this specific ELF object has no PT_TLS segment.",
+            "No TLS relocation in this report does not prove that the containing APK or XE3U game image never uses TLS.",
+            "Resolver symbol presence does not prove that a callsite uses it or that its ABI is compatible.",
+            "The script records readelf evidence; it does not infer TP variant, TCB layout, DTV generation semantics, or game startup compatibility.",
+        ],
+    }
+
+
+def _audit_object(
+    label: str,
+    data: bytes,
+    source_path: Path,
+    tool: str,
+    tool_version: str,
+    timeout: int,
+) -> dict[str, Any]:
+    with tempfile.NamedTemporaryFile(prefix="re-tls-audit-", suffix=".so") as tmp:
+        tmp.write(data)
+        tmp.flush()
+        file_path = Path(tmp.name)
+        outputs = {
+            option: _run_readelf(tool, option, file_path, timeout)
+            for option in ("-hW", "-lW", "-dW", "-rW", "-sW")
+        }
+    return {
+        "member": label,
+        "size_bytes": len(data),
+        "sha256": hashlib.sha256(data).hexdigest(),
+        "tool": {"path": tool, "version": tool_version},
+        "evidence": summarize_readelf(
+            outputs["-hW"], outputs["-lW"], outputs["-dW"],
+            outputs["-rW"], outputs["-sW"]
+        ),
+    }
+
+
+def audit_input(
+    input_path: Path, readelf: str = "auto", member: str | None = None,
+    timeout: int = 30,
+) -> dict[str, Any]:
+    if not input_path.is_file():
+        raise TLSAuditError(f"input file does not exist: {input_path}")
+    tool = _resolve_readelf(readelf)
+    try:
+        version = subprocess.run(
+            [tool, "--version"], check=False, capture_output=True, text=True,
+            encoding="utf-8", errors="replace", timeout=timeout
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise TLSAuditError(f"could not query readelf version: {exc}") from exc
+    if version.returncode != 0:
+        raise TLSAuditError(f"readelf --version failed: {version.stderr.strip()}")
+    tool_version = (version.stdout or version.stderr).splitlines()[0].strip()
+
+    reports: list[dict[str, Any]] = []
+    if zipfile.is_zipfile(input_path):
+        try:
+            with zipfile.ZipFile(input_path) as archive:
+                if member:
+                    try:
+                        selected = [archive.getinfo(member)]
+                    except KeyError as exc:
+                        raise TLSAuditError(f"APK member not found: {member}") from exc
+                else:
+                    selected = [
+                        info for info in archive.infolist()
+                        if not info.is_dir()
+                        and info.filename.startswith("lib/")
+                        and info.filename.lower().endswith(".so")
+                    ]
+                if not selected:
+                    raise TLSAuditError(
+                        "No native .so members found. Supply an APK containing lib/**/*.so "
+                        "or pass a standalone ELF file."
+                    )
+                for info in selected:
+                    try:
+                        data = archive.read(info)
+                    except (OSError, RuntimeError, zipfile.BadZipFile) as exc:
+                        raise TLSAuditError(f"could not read APK member {info.filename}: {exc}") from exc
+                    if not data.startswith(b"\x7fELF"):
+                        continue
+                    reports.append(
+                        _audit_object(info.filename, data, input_path, tool, tool_version, timeout)
+                    )
+        except zipfile.BadZipFile as exc:
+            raise TLSAuditError(f"invalid APK/ZIP archive: {exc}") from exc
+        if not reports:
+            raise TLSAuditError("Selected APK members did not contain ELF files")
+        input_kind = "apk"
+    else:
+        data = input_path.read_bytes()
+        if not data.startswith(b"\x7fELF"):
+            raise TLSAuditError(
+                "input is neither an APK/ZIP with native libraries nor an ELF file. "
+                "The original biohazard.s3e is an XE3U container, not an ELF."
+            )
+        reports.append(_audit_object(input_path.name, data, input_path, tool, tool_version, timeout))
+        input_kind = "elf"
+
+    return {
+        "schema": "resident-evil-degeneration-arm-tls-binary-audit/v1",
+        "input": {
+            "path": input_path.name,
+            "kind": input_kind,
+            "size_bytes": input_path.stat().st_size,
+            "sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(),
+        },
+        "objects_scanned": len(reports),
+        "objects": reports,
+        "decision_policy": [
+            "Treat each PT_TLS header, relocation and symbol as evidence for that ELF object only.",
+            "Keep XE3U game-image analysis separate from ELF32 DSO analysis.",
+            "Do not implement an ABI-visible TCB/DTV or resolver solely from symbol-name presence.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path, help="locally supplied original APK or ELF32 ARM DSO")
+    parser.add_argument("--readelf", default="auto", help="readelf/llvm-readelf executable or auto")
+    parser.add_argument("--member", help="specific APK member, e.g. lib/armeabi/libjirobiodg.so")
+    parser.add_argument("--timeout", type=int, default=30, help="timeout per readelf invocation")
+    parser.add_argument("--json", type=Path, help="optional machine-readable JSON output path")
+    args = parser.parse_args()
+    if args.timeout <= 0:
+        parser.error("--timeout must be positive")
+    try:
+        report = audit_input(args.input, args.readelf, args.member, args.timeout)
+        rendered = json.dumps(report, indent=2)
+        if args.json:
+            args.json.parent.mkdir(parents=True, exist_ok=True)
+            args.json.write_text(rendered + "\n", encoding="utf-8")
+        print(rendered)
+        return 0
+    except (OSError, TLSAuditError) as exc:
+        parser.error(str(exc))
+    return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
