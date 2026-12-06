@@ -93,10 +93,6 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                 "-sW": SYMBOLS,
             }[option]
 
-        result = audit._audit_object(
-            "libguest.so", b"\\x7fELFsynthetic", Path("libguest.so"),
-            "readelf.exe", "GNU readelf 2.44", 5
-        ) if False else None
         with mock.patch.object(audit, "_run_readelf", side_effect=fake_readelf):
             result = audit._audit_object(
                 "libguest.so", b"\\x7fELFsynthetic", Path("libguest.so"),
