@@ -1,0 +1,37 @@
+#include "re_guest_tls_thread.h"
+#include <assert.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+int main(void) {
+ REGUESTTLSREGISTRY registry;REGUESTTLSBLOCK unused={0};REGUESTTLSTHREAD a={0},b={0},small={0};
+ REGUESTMEMORY memory;const REGUESTTLSDTVENTRY *ea=NULL,*eb=NULL;
+ _Alignas(4096) uint8_t arena_a[4096],arena_b[4096],arena_small[63];
+ const uint8_t image_a[]={0x11,0x22,0x33,0x44},image_b[]={0x91,0x82,0x73};
+ uint32_t ma=0,mb=0;
+ (void)unused;
+ re_guest_tls_registry_init(&registry);re_guest_memory_init(&memory);
+ assert(re_guest_tls_register_module(&registry,16,64,sizeof(image_a),image_a,&ma)==RE_GUEST_TLS_MODULE_OK);
+ assert(re_guest_tls_register_module(&registry,32,96,sizeof(image_b),image_b,&mb)==RE_GUEST_TLS_MODULE_OK);
+ assert(re_guest_tls_thread_init(&a,0x63000000,arena_a,sizeof(arena_a))==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_tls_thread_init(&b,0x63010000,arena_b,sizeof(arena_b))==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_tls_thread_allocate(&a,&registry,&memory,ma,0,&ea)==RE_GUEST_TLS_THREAD_OK);
+ assert(ea&&ea->module_id==ma&&ea->guest_base==0x63000000u);
+ assert(memcmp(arena_a,image_a,sizeof(image_a))==0);
+ for(size_t i=sizeof(image_a);i<64u;i++)assert(arena_a[i]==0u);
+ assert(re_guest_tls_thread_allocate(&a,&registry,&memory,mb,8,&ea)==RE_GUEST_TLS_THREAD_OK);
+ assert(ea&&ea->module_id==mb&&ea->guest_base==0x63000040u);
+ assert(((uintptr_t)(arena_a+64u)%32u)==0u);
+ assert(re_guest_tls_thread_allocate(&a,&registry,&memory,ma,0,&ea)==RE_GUEST_TLS_THREAD_E_STATE);
+ assert(re_guest_tls_thread_allocate(&b,&registry,&memory,ma,0,&eb)==RE_GUEST_TLS_THREAD_OK);
+ assert(eb&&eb->guest_base==0x63010000u&&eb->guest_base!=0x63000000u);
+ assert(re_guest_tls_thread_init(&small,0x63020000,arena_small,sizeof(arena_small))==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_tls_thread_allocate(&small,&registry,&memory,ma,0,&ea)==RE_GUEST_TLS_THREAD_E_CAPACITY);
+ assert(small.block_count==0u&&small.dtv.count==0u);
+ assert(re_guest_memory_region_count(&memory)==3u);
+ assert(re_guest_tls_thread_destroy(&a,&memory)==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_tls_thread_destroy(&b,&memory)==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_tls_thread_destroy(&small,&memory)==RE_GUEST_TLS_THREAD_OK);
+ assert(re_guest_memory_region_count(&memory)==0u);
+ puts("Guest TLS per-thread arena allocator tests: PASS");return 0;
+}

@@ -23,6 +23,14 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_tls.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_tls
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_tls_modules.c \
+  runtime/guest/re_guest_tls_modules.c runtime/guest/re_guest_tls.c \
+  runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_tls_modules
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_tls_thread.c \
+  runtime/guest/re_guest_tls_thread.c runtime/guest/re_guest_tls_modules.c \
+  runtime/guest/re_guest_tls.c runtime/guest/re_guest_memory.c \
+  -o build/host-tests/test_re_guest_tls_thread
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_callable_address.c \
   runtime/guest/re_guest_callable_address.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_callable_address
