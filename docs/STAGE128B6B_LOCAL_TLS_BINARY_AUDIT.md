@@ -23,7 +23,7 @@ For each ELF object it records:
 - direct `DT_NEEDED` entries and TLS-related dynamic tags from `readelf -dW`;
 - tool path and version used to obtain the evidence.
 
-It uses argument arrays (no shell), is read-only, does not execute the input, does not alter the APK, and writes only a derived JSON report when requested.
+It uses argument arrays (no shell), is read-only, does not execute the input, does not alter the APK, and writes only a derived JSON report when requested. It can also enforce the expected APK and selected DSO SHA-256 values so that evidence is tied to the exact donor binary rather than a similarly named replacement.
 
 ## Windows usage
 
@@ -85,5 +85,6 @@ Android Bionic ELF TLS notes are useful host-implementation context, but the gue
 - Unit tests cover PT_TLS and ARM TLS relocation reporting.
 - APK member scanning excludes non-ELF game assets such as `biohazard.s3e`.
 - No source or binary is executed during the audit.
+- Expected APK SHA-256 and expected selected DSO SHA-256 checks pass.
 - A real report is generated locally from the exact hash-pinned donor APK before Stage 128B.7 is designed.
 - The actual game TLS access model remains marked unknown until the ELF and XE3U paths are audited where applicable.
