@@ -174,12 +174,34 @@ def _audit_object(
     }
 
 
+def _validate_expected_hash(value: str | None, label: str) -> str | None:
+    if value is None:
+        return None
+    normalized = value.lower()
+    if not re.fullmatch(r"[0-9a-f]{64}", normalized):
+        raise TLSAuditError(f"{label} must be exactly 64 hexadecimal characters")
+    return normalized
+
+
 def audit_input(
     input_path: Path, readelf: str = "auto", member: str | None = None,
-    timeout: int = 30,
+    timeout: int = 30, expected_input_sha256: str | None = None,
+    expected_object_sha256: str | None = None,
 ) -> dict[str, Any]:
     if not input_path.is_file():
         raise TLSAuditError(f"input file does not exist: {input_path}")
+    expected_input_sha256 = _validate_expected_hash(
+        expected_input_sha256, "expected input SHA-256"
+    )
+    expected_object_sha256 = _validate_expected_hash(
+        expected_object_sha256, "expected object SHA-256"
+    )
+    input_data = input_path.read_bytes()
+    input_sha256 = hashlib.sha256(input_data).hexdigest()
+    if expected_input_sha256 and input_sha256 != expected_input_sha256:
+        raise TLSAuditError(
+            f"input SHA-256 mismatch: expected {expected_input_sha256}, got {input_sha256}"
+        )
     tool = _resolve_readelf(readelf)
     try:
         version = subprocess.run(
@@ -213,6 +235,10 @@ def audit_input(
                         "No native .so members found. Supply an APK containing lib/**/*.so "
                         "or pass a standalone ELF file."
                     )
+                if expected_object_sha256 and len(selected) != 1:
+                    raise TLSAuditError(
+                        "--expected-object-sha256 requires --member to select exactly one APK object"
+                    )
                 for info in selected:
                     try:
                         data = archive.read(info)
@@ -244,7 +270,13 @@ def audit_input(
             "path": input_path.name,
             "kind": input_kind,
             "size_bytes": input_path.stat().st_size,
-            "sha256": hashlib.sha256(input_path.read_bytes()).hexdigest(),
+            "sha256": input_sha256,
+        },
+        "hash_verification": {
+            "expected_input_sha256": expected_input_sha256,
+            "input_verified": bool(expected_input_sha256),
+            "expected_object_sha256": expected_object_sha256,
+            "object_verified": bool(expected_object_sha256),
         },
         "objects_scanned": len(reports),
         "objects": reports,
@@ -262,12 +294,17 @@ def main() -> int:
     parser.add_argument("--readelf", default="auto", help="readelf/llvm-readelf executable or auto")
     parser.add_argument("--member", help="specific APK member, e.g. lib/armeabi/libjirobiodg.so")
     parser.add_argument("--timeout", type=int, default=30, help="timeout per readelf invocation")
+    parser.add_argument("--expected-input-sha256", help="require exact SHA-256 of the APK/ELF input")
+    parser.add_argument("--expected-object-sha256", help="require exact SHA-256 of the single selected ELF object")
     parser.add_argument("--json", type=Path, help="optional machine-readable JSON output path")
     args = parser.parse_args()
     if args.timeout <= 0:
         parser.error("--timeout must be positive")
     try:
-        report = audit_input(args.input, args.readelf, args.member, args.timeout)
+        report = audit_input(
+            args.input, args.readelf, args.member, args.timeout,
+            args.expected_input_sha256, args.expected_object_sha256
+        )
         rendered = json.dumps(report, indent=2)
         if args.json:
             args.json.parent.mkdir(parents=True, exist_ok=True)
