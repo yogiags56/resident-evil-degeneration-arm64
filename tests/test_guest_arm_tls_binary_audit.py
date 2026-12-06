@@ -96,11 +96,11 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
 
         with mock.patch.object(audit, "_run_readelf", side_effect=fake_readelf):
             result = audit._audit_object(
-                "libguest.so", b"\\x7fELFsynthetic", Path("libguest.so"),
+                "libguest.so", b"\x7fELFsynthetic", Path("libguest.so"),
                 "readelf.exe", "GNU readelf 2.44", 5
             )
         self.assertEqual(len(observed), 5)
-        self.assertTrue(all(item == b"\\x7fELFsynthetic" for item in observed))
+        self.assertTrue(all(item == b"\x7fELFsynthetic" for item in observed))
         self.assertTrue(result["evidence"]["pt_tls"]["present"])
 
     def test_apk_scans_native_dso_but_skips_non_elf_asset(self):
@@ -142,12 +142,12 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_expected_standalone_elf_hash_is_enforced_and_reported(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libguest.so"
-            payload = b"\\x7fELFsynthetic-hash-pinned"
+            payload = b"\x7fELFsynthetic-hash-pinned"
             path.write_bytes(payload)
             digest = hashlib.sha256(payload).hexdigest()
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="GNU readelf 2.44", stderr="")
-            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \\
-                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
                      HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
                  ]):
@@ -162,14 +162,14 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_expected_apk_member_hash_is_enforced(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "donor.apk"
-            payload = b"\\x7fELForiginal-arm-dso"
+            payload = b"\x7fELForiginal-arm-dso"
             with zipfile.ZipFile(path, "w") as archive:
                 archive.writestr("lib/armeabi/libjirobiodg.so", payload)
             input_digest = hashlib.sha256(path.read_bytes()).hexdigest()
             object_digest = hashlib.sha256(payload).hexdigest()
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
-            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \\
-                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
                      HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
                  ]):
@@ -190,7 +190,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_expected_hash_must_be_64_hex_characters(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "input.bin"
-            path.write_bytes(b"\\x7fELF")
+            path.write_bytes(b"\x7fELF")
             with self.assertRaisesRegex(audit.TLSAuditError, "64 hexadecimal"):
                 audit.audit_input(path, expected_input_sha256="not-a-hash")
 
