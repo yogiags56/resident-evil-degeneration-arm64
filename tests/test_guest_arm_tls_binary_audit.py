@@ -31,7 +31,10 @@ RELOCATIONS = """Relocation section '.rel.dyn':
   Offset     Info    Type                 Sym. Value  Symbol's Name
  00001000  00000111 R_ARM_TLS_DTPMOD32     00000000    tls_counter
  00001004  00000112 R_ARM_TLS_DTPOFF32     00000000    tls_counter
- 00001008  00000203 R_ARM_ABS32             00000000    __tls_get_addr
+ 00001008  00000313 R_ARM_TLS_DESC         00000000    tls_counter
+ 0000100c  0000045d R_ARM_THM_TLS_CALL     00000000    __tls_get_addr
+ 00001010  00000581 R_ARM_THM_TLS_DESCSEQ16 00000000   tls_counter
+ 00001014  00000203 R_ARM_ABS32             00000000    __tls_get_addr
 """
 SYMBOLS = """Symbol table '.dynsym':
    Num: Value Size Type Bind Vis Ndx Name
@@ -46,7 +49,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertEqual(result["elf"]["machine"], "ARM")
         self.assertTrue(result["pt_tls"]["present"])
         self.assertEqual(result["pt_tls"]["count"], 1)
-        self.assertEqual(result["tls_relocations"]["count"], 2)
+        self.assertEqual(result["tls_relocations"]["count"], 5)
         self.assertEqual(result["resolver_relocations"]["count"], 1)
         self.assertEqual(result["tls_and_resolver_symbols"]["count"], 2)
         self.assertEqual(result["dynamic_dependencies"], ["0x00000001 (NEEDED) Shared library: [libc.so]"])
