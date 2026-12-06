@@ -1,0 +1,121 @@
+import importlib.util
+import tempfile
+import unittest
+import zipfile
+from pathlib import Path
+from unittest import mock
+import subprocess
+
+MODULE = Path(__file__).resolve().parents[1] / "tools" / "guest_arm_tls_binary_audit.py"
+SPEC = importlib.util.spec_from_file_location("guest_arm_tls_binary_audit", MODULE)
+audit = importlib.util.module_from_spec(SPEC)
+assert SPEC and SPEC.loader
+SPEC.loader.exec_module(audit)
+
+HEADER = """ELF Header:
+  Class: ELF32
+  Data: 2's complement, little endian
+  Type: DYN (Shared object file)
+  Machine: ARM
+  Flags: 0x5000200, Version5 EABI
+"""
+PROGRAM_HEADERS = """Program Headers:
+  LOAD 0x000000 0x00000000 0x00000000 0x0100 0x0100 R E 0x1000
+  TLS  0x000100 0x00000100 0x00000100 0x000010 0x000020 R   0x10
+"""
+DYNAMIC = """Dynamic section:
+ 0x00000001 (NEEDED) Shared library: [libc.so]
+ 0x0000001e (FLAGS) BIND_NOW
+"""
+RELOCATIONS = """Relocation section '.rel.dyn':
+  Offset     Info    Type                 Sym. Value  Symbol's Name
+ 00001000  00000111 R_ARM_TLS_DTPMOD32     00000000    tls_counter
+ 00001004  00000112 R_ARM_TLS_DTPOFF32     00000000    tls_counter
+ 00001008  00000203 R_ARM_ABS32             00000000    __tls_get_addr
+"""
+SYMBOLS = """Symbol table '.dynsym':
+   Num: Value Size Type Bind Vis Ndx Name
+     1: 00000000 4 TLS GLOBAL DEFAULT UND tls_counter
+     2: 00000000 0 FUNC GLOBAL DEFAULT UND __tls_get_addr
+"""
+
+
+class GuestArmTLSBinaryAuditTests(unittest.TestCase):
+    def test_summary_finds_tls_segment_relocations_symbols_and_needed(self):
+        result = audit.summarize_readelf(HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS)
+        self.assertEqual(result["elf"]["machine"], "ARM")
+        self.assertTrue(result["pt_tls"]["present"])
+        self.assertEqual(result["pt_tls"]["count"], 1)
+        self.assertEqual(result["tls_relocations"]["count"], 2)
+        self.assertEqual(result["resolver_relocations"]["count"], 1)
+        self.assertEqual(result["tls_and_resolver_symbols"]["count"], 2)
+        self.assertEqual(result["dynamic_dependencies"], ["0x00000001 (NEEDED) Shared library: [libc.so]"])
+
+    def test_absent_tls_is_reported_without_claiming_global_absence(self):
+        result = audit.summarize_readelf(
+            HEADER, "Program Headers:\n  LOAD 0x0 0x0 0x0 0x10 0x10 R E 0x1000\n",
+            DYNAMIC, "There are no relocations in this file.\n", "Symbol table empty\n"
+        )
+        self.assertFalse(result["pt_tls"]["present"])
+        self.assertEqual(result["tls_relocations"]["count"], 0)
+        self.assertTrue(any("this specific ELF object" in item for item in result["interpretation_limits"]))
+
+    def test_standalone_elf_input_records_hash_and_report(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "libguest.so"
+            path.write_bytes(b"\x7fELF" + b"synthetic")
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="GNU readelf 2.44", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
+                 mock.patch.object(audit, "_run_readelf", side_effect=[
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                 ]):
+                result = audit.audit_input(path)
+            self.assertEqual(result["input"]["kind"], "elf")
+            self.assertEqual(result["objects_scanned"], 1)
+            self.assertTrue(result["objects"][0]["evidence"]["pt_tls"]["present"])
+
+    def test_apk_scans_native_dso_but_skips_non_elf_asset(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "original.apk"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("assets/biohazard.s3e", b"XE3U-not-ELF")
+                archive.writestr("lib/armeabi/libjirobiodg.so", b"\x7fELFsynthetic")
+                archive.writestr("lib/arm64-v8a/libother.so", b"\x7fELF64synthetic")
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
+                 mock.patch.object(audit, "_run_readelf", side_effect=[
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS,
+                     HEADER.replace("ELF32", "ELF64").replace("ARM", "AArch64"),
+                     PROGRAM_HEADERS.replace("TLS ", "TLS "),
+                     DYNAMIC, RELOCATIONS, SYMBOLS
+                 ]):
+                result = audit.audit_input(path)
+            self.assertEqual(result["input"]["kind"], "apk")
+            self.assertEqual(result["objects_scanned"], 2)
+            self.assertEqual(
+                [item["member"] for item in result["objects"]],
+                ["lib/armeabi/libjirobiodg.so", "lib/arm64-v8a/libother.so"]
+            )
+
+    def test_specific_apk_member_must_exist(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "original.apk"
+            with zipfile.ZipFile(path, "w") as archive:
+                archive.writestr("assets/biohazard.s3e", b"XE3U")
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="GNU readelf", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version):
+                with self.assertRaises(audit.TLSAuditError):
+                    audit.audit_input(path, member="lib/armeabi/libjirobiodg.so")
+
+    def test_rejects_xe3u_as_not_elf(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "biohazard.s3e"
+            path.write_bytes(b"XE3U\x00\x01")
+            with self.assertRaisesRegex(audit.TLSAuditError, "XE3U container"):
+                audit.audit_input(path)
+
+if __name__ == "__main__":
+    unittest.main()
