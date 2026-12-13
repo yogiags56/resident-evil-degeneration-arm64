@@ -201,8 +201,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             path.write_bytes(b"\\x7fELFsynthetic")
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
             wrong_class = HEADER.replace("ELF32", "ELF64")
-            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \\
-                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
                      wrong_class, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
                  ]):
@@ -210,8 +210,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                     audit.audit_input(path, require_elf32_arm=True)
 
             wrong_machine = HEADER.replace("Machine: ARM", "Machine: AArch64")
-            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \\
-                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
                      wrong_machine, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
                  ]):
@@ -223,8 +223,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             path = Path(tmp) / "libarm.so"
             path.write_bytes(b"\\x7fELFsynthetic")
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
-            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \\
-                 mock.patch.object(audit.subprocess, "run", return_value=version), \\
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
+                 mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
                      HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
                  ]):
