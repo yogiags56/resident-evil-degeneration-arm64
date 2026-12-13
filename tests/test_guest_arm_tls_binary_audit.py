@@ -198,7 +198,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_require_elf32_arm_rejects_wrong_elf_class_or_machine(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libwrong.so"
-            path.write_bytes(b"\x7fELFsynthetic")
+            path.write_bytes(bytes([0x7f]) + b"ELFsynthetic")
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
             wrong_class = HEADER.replace("ELF32", "ELF64")
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
@@ -221,7 +221,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_require_elf32_arm_accepts_original_arm_fixture(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libarm.so"
-            path.write_bytes(b"\x7fELFsynthetic")
+            path.write_bytes(bytes([0x7f]) + b"ELFsynthetic")
             version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
                 with mock.patch.object(audit.subprocess, "run", return_value=version):
