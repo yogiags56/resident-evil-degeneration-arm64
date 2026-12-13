@@ -186,7 +186,7 @@ def _validate_expected_hash(value: str | None, label: str) -> str | None:
 def audit_input(
     input_path: Path, readelf: str = "auto", member: str | None = None,
     timeout: int = 30, expected_input_sha256: str | None = None,
-    expected_object_sha256: str | None = None,
+    expected_object_sha256: str | None = None, require_elf32_arm: bool = False,
 ) -> dict[str, Any]:
     if not input_path.is_file():
         raise TLSAuditError(f"input file does not exist: {input_path}")
@@ -252,9 +252,18 @@ def audit_input(
                             f"object SHA-256 mismatch for {info.filename}: "
                             f"expected {expected_object_sha256}, got {object_sha256}"
                         )
-                    reports.append(
-                        _audit_object(info.filename, data, input_path, tool, tool_version, timeout)
+                    object_report = _audit_object(
+                        info.filename, data, input_path, tool, tool_version, timeout
                     )
+                    if require_elf32_arm:
+                        elf = object_report["evidence"]["elf"]
+                        if elf.get("class") != "ELF32" or elf.get("machine") != "ARM":
+                            raise TLSAuditError(
+                                f"{info.filename} is not ELF32/ARM "
+                                f"(class={elf.get('class', 'unknown')}, "
+                                f"machine={elf.get('machine', 'unknown')})"
+                            )
+                    reports.append(object_report)
         except zipfile.BadZipFile as exc:
             raise TLSAuditError(f"invalid APK/ZIP archive: {exc}") from exc
         if not reports:
@@ -272,7 +281,18 @@ def audit_input(
                 "input is neither an APK/ZIP with native libraries nor an ELF file. "
                 "The original biohazard.s3e is an XE3U container, not an ELF."
             )
-        reports.append(_audit_object(input_path.name, data, input_path, tool, tool_version, timeout))
+        object_report = _audit_object(
+            input_path.name, data, input_path, tool, tool_version, timeout
+        )
+        if require_elf32_arm:
+            elf = object_report["evidence"]["elf"]
+            if elf.get("class") != "ELF32" or elf.get("machine") != "ARM":
+                raise TLSAuditError(
+                    f"{input_path.name} is not ELF32/ARM "
+                    f"(class={elf.get('class', 'unknown')}, "
+                    f"machine={elf.get('machine', 'unknown')})"
+                )
+        reports.append(object_report)
         input_kind = "elf"
 
     return {
@@ -307,6 +327,10 @@ def main() -> int:
     parser.add_argument("--timeout", type=int, default=30, help="timeout per readelf invocation")
     parser.add_argument("--expected-input-sha256", help="require exact SHA-256 of the APK/ELF input")
     parser.add_argument("--expected-object-sha256", help="require exact SHA-256 of the single selected ELF object")
+    parser.add_argument(
+        "--require-elf32-arm", action="store_true",
+        help="reject any scanned object that is not ELF32 with e_machine=ARM"
+    )
     parser.add_argument("--json", type=Path, help="optional machine-readable JSON output path")
     args = parser.parse_args()
     if args.timeout <= 0:
@@ -314,7 +338,8 @@ def main() -> int:
     try:
         report = audit_input(
             args.input, args.readelf, args.member, args.timeout,
-            args.expected_input_sha256, args.expected_object_sha256
+            args.expected_input_sha256, args.expected_object_sha256,
+            args.require_elf32_arm
         )
         rendered = json.dumps(report, indent=2)
         if args.json:
