@@ -37,7 +37,7 @@ python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degenerati
 To audit only the known original DSO:
 
 ```powershell
-python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --member lib/armeabi/libjirobiodg.so --expected-input-sha256 6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2 --expected-object-sha256 ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0 --json reports\LIBJIROBIODG_TLS_AUDIT.json
+python tools\guest_arm_tls_binary_audit.py "C:\Research\Resident Evil Degeneration.apk" --readelf $ReadElf --member lib/armeabi/libjirobiodg.so --expected-input-sha256 6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2 --expected-object-sha256 ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0 --require-elf32-arm --json reports\LIBJIROBIODG_TLS_AUDIT.json
 ```
 
 For a standalone DSO:
@@ -86,5 +86,6 @@ Android Bionic ELF TLS notes are useful host-implementation context, but the gue
 - APK member scanning excludes non-ELF game assets such as `biohazard.s3e`.
 - No source or binary is executed during the audit.
 - Expected APK SHA-256 and expected selected DSO SHA-256 checks pass.
+- The selected DSO is verified as ELF32 with e_machine=ARM when using --require-elf32-arm.
 - A real report is generated locally from the exact hash-pinned donor APK before Stage 128B.7 is designed.
 - The actual game TLS access model remains marked unknown until the ELF and XE3U paths are audited where applicable.

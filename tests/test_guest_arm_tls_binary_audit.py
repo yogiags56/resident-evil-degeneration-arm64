@@ -194,6 +194,43 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with self.assertRaisesRegex(audit.TLSAuditError, "64 hexadecimal"):
                 audit.audit_input(path, expected_input_sha256="not-a-hash")
 
+
+    def test_require_elf32_arm_rejects_wrong_elf_class_or_machine(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "libwrong.so"
+            path.write_bytes(bytes([0x7f]) + b"ELFsynthetic")
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
+            wrong_class = HEADER.replace("ELF32", "ELF64")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
+                with mock.patch.object(audit.subprocess, "run", return_value=version):
+                    with mock.patch.object(audit, "_run_readelf", side_effect=[
+                        wrong_class, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                    ]):
+                        with self.assertRaisesRegex(audit.TLSAuditError, "not ELF32/ARM"):
+                            audit.audit_input(path, require_elf32_arm=True)
+
+            wrong_machine = HEADER.replace("Machine: ARM", "Machine: AArch64")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
+                with mock.patch.object(audit.subprocess, "run", return_value=version):
+                    with mock.patch.object(audit, "_run_readelf", side_effect=[
+                        wrong_machine, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                    ]):
+                        with self.assertRaisesRegex(audit.TLSAuditError, "not ELF32/ARM"):
+                            audit.audit_input(path, require_elf32_arm=True)
+
+    def test_require_elf32_arm_accepts_original_arm_fixture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "libarm.so"
+            path.write_bytes(bytes([0x7f]) + b"ELFsynthetic")
+            version = subprocess.CompletedProcess(args=[], returncode=0, stdout="LLVM readelf 20", stderr="")
+            with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
+                with mock.patch.object(audit.subprocess, "run", return_value=version):
+                    with mock.patch.object(audit, "_run_readelf", side_effect=[
+                        HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                    ]):
+                        result = audit.audit_input(path, require_elf32_arm=True)
+            self.assertEqual(result["objects_scanned"], 1)
+
     def test_rejects_xe3u_as_not_elf(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "biohazard.s3e"
