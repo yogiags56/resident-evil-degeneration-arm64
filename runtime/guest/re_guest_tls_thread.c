@@ -90,6 +90,8 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_destroy(REGUESTTLSTHREAD *t,
         entry=re_guest_tls_dtv_lookup(&t->dtv,module_id);
         if(!entry||entry->guest_base!=t->blocks[index].guest_base||
            entry->thread_pointer!=t->blocks[index].thread_pointer||
+           entry->thread_pointer_offset!=(size_t)((uint64_t)t->blocks[index].thread_pointer-
+                                                   (uint64_t)t->blocks[index].guest_base)||
            entry->block_size!=t->blocks[index].block_size)
             return RE_GUEST_TLS_THREAD_E_DTV;
         if(re_guest_tls_destroy(&t->blocks[index],memory)!=RE_GUEST_TLS_OK)
