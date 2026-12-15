@@ -44,3 +44,18 @@ The following must be extracted from the exact hash-pinned original payload befo
 Stage 128B.8E is an evidence audit and is **not ABI-certified**. It can be closed only when the exact original ELF and XE3U-derived code are available to the audit workflow and the program-header, symbol, relocation, and instruction-sequence evidence above has been recorded with source hashes.
 
 Until then, Stage 128B.8F (TLS access emulation) and any scheduler integration that depends on a TP register convention must remain gated. The current host tests and Android ARM64 build validate the bookkeeping implementation, not the original game's TLS ABI or game boot.
+
+## Reproducible ELF evidence collection
+
+A hash-pinned evidence collector is available at `tools/audit_guest_tls_abi.sh`. It refuses to proceed unless the supplied binary matches the recorded original DSO SHA-256:
+
+```sh
+bash tools/audit_guest_tls_abi.sh \
+  /path/to/libjirobiodg.so \
+  ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0 \
+  build/tls-abi-audit
+```
+
+The collector writes the ELF header, program headers, section headers, dynamic section, dynamic symbols, dynamic relocations, full ARM disassembly, and a searchable candidate index. The index is a triage aid, not an ABI verdict; the full outputs must be reviewed. In particular, a lack of grep hits does not prove the absence of a TLS segment or instruction sequence.
+
+This tool audits only the supplied ELF DSO. The compressed XE3U payload requires its own verified extraction/decompression and code-format-aware analysis. The collector has been added to the repository but has not been run against the proprietary original binary in this workspace, and no audit findings are inferred from its creation.
