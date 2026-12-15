@@ -145,7 +145,7 @@ def summarize_readelf(
         elif kind in {"TLS_LE32", "TLS_LE12", "TLS_TPOFF32"}:
             bucket = "local_exec"
         elif kind in {"TLS_DESC", "TLS_GOTDESC", "TLS_CALL", "TLS_DESCSEQ",
-                      "THM_TLS_CALL", "THM_TLS_DESCSEQ16", "THM_TLS_DESCSEQ32"}:
+                      "TLS_DESCSEQ16", "TLS_DESCSEQ32"}:
             bucket = "tls_descriptor"
         else:
             bucket = "other_tls"
