@@ -28,6 +28,10 @@ int main(void) {
  assert(re_guest_tls_dtv_bind(&bad_dtv,&r,ma,&bad)==RE_GUEST_TLS_MODULE_E_LAYOUT);
  assert(bad_dtv.count==0u&&re_guest_tls_dtv_lookup(&b,ma)!=NULL);
  assert(re_guest_tls_destroy(&bad,&mem)==RE_GUEST_TLS_OK);
+ assert(re_guest_tls_create(&bad,&mem,0x62000300,sx,sizeof(sx),ia,sizeof(ia),4)==RE_GUEST_TLS_OK);
+ assert(re_guest_tls_dtv_bind(&bad_dtv,&r,ma,&bad)==RE_GUEST_TLS_MODULE_E_LAYOUT);
+ assert(bad_dtv.count==0u);
+ assert(re_guest_tls_destroy(&bad,&mem)==RE_GUEST_TLS_OK);
  assert(re_guest_tls_destroy(&ba,&mem)==RE_GUEST_TLS_OK);assert(re_guest_tls_destroy(&bb,&mem)==RE_GUEST_TLS_OK);
  assert(re_guest_memory_region_count(&mem)==0u);puts("Guest TLS module registry and DTV tests: PASS");return 0;
 }
