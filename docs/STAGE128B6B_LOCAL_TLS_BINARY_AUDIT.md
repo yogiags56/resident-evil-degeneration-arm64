@@ -17,6 +17,8 @@ The tool accepts:
 For each ELF object it records:
 - SHA-256 and byte size;
 - ELF class, byte order, type and machine from `readelf -hW`;
+- ARM EABI attributes from `readelf -AW` (when present);
+- ELF note records, including GNU build ID, from `readelf -nW` (when present);
 - every program-header row whose type is `TLS` from `readelf -lW`;
 - ARM TLS relocation rows from `readelf -rW`;
 - TLS/resolver symbol rows from `readelf -sW`;
@@ -47,6 +49,10 @@ python tools\guest_arm_tls_binary_audit.py "C:\Research\libjirobiodg.so" --reade
 ```
 
 Keep the APK, extracted ELF files and generated local reports out of Git. The original commercial APK is not included in this repository.
+
+## Additional ARM identity evidence
+
+Stage 128B.7A extends the report with the raw ARM attributes and ELF note output. These records help distinguish CPU/ABI attributes and record a GNU build ID when the donor contains one. They are identity and compatibility evidence only: they do not establish the TLS variant, TCB layout, or Thread Pointer convention.
 
 ## Existing binary evidence — what is and is not established
 
@@ -83,6 +89,7 @@ Android Bionic ELF TLS notes are useful host-implementation context, but the gue
 ## Acceptance
 
 - Unit tests cover PT_TLS and ARM TLS relocation reporting.
+- ARM attributes and ELF notes/build-ID evidence are preserved when available.
 - APK member scanning excludes non-ELF game assets such as `biohazard.s3e`.
 - No source or binary is executed during the audit.
 - Expected APK SHA-256 and expected selected DSO SHA-256 checks pass.
