@@ -64,6 +64,9 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertEqual(result["dynamic_dependencies"], ["0x00000001 (NEEDED) Shared library: [libc.so]"])
         self.assertTrue(any("Tag_CPU_name" in line for line in result["arm_attributes"]))
         self.assertTrue(any("Build ID:" in line for line in result["notes"]))
+        self.assertIn({"tag": "Tag_CPU_name", "value": '"ARM926EJ-S"'}, result["arm_attribute_tags"])
+        self.assertIn({"tag": "Tag_ABI_VFP_args", "value": "VFP registers"}, result["arm_attribute_tags"])
+        self.assertEqual(result["gnu_build_ids"], ["0123456789abcdef"])
 
     def test_absent_tls_is_reported_without_claiming_global_absence(self):
         result = audit.summarize_readelf(
