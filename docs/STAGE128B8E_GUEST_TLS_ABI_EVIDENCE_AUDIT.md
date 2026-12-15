@@ -94,3 +94,46 @@ These findings are conclusive for this exact shared object and its inspected ELF
 ### Stage 128B.8E status update
 
 The ELF DSO portion of the audit is now evidence-backed and can be marked complete for this exact hash. The broader game TLS ABI audit remains **partially blocked** until the XE3U payload's executable sections, code/fixup format, and thread-related instruction sequences are mapped and analyzed. Do not infer a TPIDR convention from the DSO-only findings.
+
+
+# Stage 128B.8E — original TLS and thread-storage evidence
+
+## Source inputs and hashes
+
+- Donor APK SHA-256: `6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2`.
+- Embedded `lib/armeabi/libjirobiodg.so` SHA-256: `ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0`.
+- Decoded `assets/biohazard.s3e` SHA-256: `66b4987fbc419be8b4c91e0d0ee1f57fd8cb40771ee92ee7c38658b799fb5e5fd`.
+- XE3U code+initialized-data blob SHA-256: `5fc9a53a90895eff456181357806f27b7566e7841df87328b6459c1715e79006`.
+
+## ELF DSO findings
+
+The exact embedded DSO was inspected using GNU readelf 2.44 and LLVM objdump:
+
+- ELF32, little-endian, EM_ARM, ET_DYN, EABI5.
+- Five program headers: ARM_EXIDX, two LOAD, DYNAMIC, GNU_STACK. No PT_TLS.
+- No STT_TLS entry in the dynamic symbol table.
+- 4,057 dynamic relocations: 3,920 R_ARM_RELATIVE, 135 R_ARM_JUMP_SLOT, 2 R_ARM_ABS32. No R_ARM_TLS_* relocation.
+- Imported pthread APIs include key_create, getspecific, setspecific, key_delete, create, join, self, mutex and condition-variable operations.
+- The .text disassembly in Thumb mode shows one call to pthread_key_create at 0x34838, one to pthread_key_delete at 0x3481a, 24 calls each to pthread_getspecific and pthread_setspecific, one pthread_create at 0x4395e, and one pthread_join at 0x44e78. The key value is loaded from a shared data object at offset +0x30; per-thread values are allocated as guest/DSO heap objects and stored through pthread_setspecific. This is evidence of POSIX key-based per-thread storage in the DSO, not ELF PT_TLS.
+- pthread mutex and condition-variable imports are also called from the DSO. They imply real synchronization/thread integration requirements beyond the key-value store.
+- A whole-section ARM-mode disassembly produces false coprocessor decodes in Thumb code/data; it must not be used as proof of TPIDR access. Targeted byte-pattern scans for the ARM CP15 TPIDR family (c13,c0,op2 2/3/4) did not find a match in this exact DSO.
+
+## XE3U findings
+
+The supplied `biohazard.s3e` LZMA-alone stream decodes to a 1,660,600-byte XE3U image. Header and fixup validation matches Stage 97:
+
+- 227 API symbol names.
+- 36,377 internal relocation records.
+- 0 ARM external relocations and 238 Thumb external relocations.
+- The code+initialized-data blob is 1,509,476 bytes and matches the hash above.
+- The API symbol table contains `eglReleaseThread` but no `pthread_*`, `s3eThread*`, or TLS-specific import names.
+- The code blob's declared data area begins at image offset `0x16c018`; disassembly of the tail beyond that boundary is data, not reliable instruction evidence. Candidate coprocessor decodes in this tail are not treated as code.
+- Targeted ARM CP15 TPIDR byte-pattern scans of the code blob did not find c13/c0/op2 2, 3, or 4 encodings. This is a bounded static scan, not proof that no thread-related behavior exists.
+
+## Conclusions and limits
+
+For these exact inputs, there is no ELF TLS segment, no dynamic TLS symbol, and no ARM TLS relocation in the native DSO. The DSO demonstrably uses pthread keys for per-thread storage and pthread create/join/mutex/condition APIs. The XE3U import table does not directly import pthread APIs.
+
+Do not invent TPIDRURO/TPIDRURW semantics from these findings. Keep the guest Thread Pointer opaque. The immediate runtime requirement evidenced by this DSO is a guest pthread-key API model plus thread and synchronization lifecycle support; this is separate from compiler TLS access emulation.
+
+The DSO findings are closed for the exact SHA-256 above. Full runtime thread ABI certification remains open until the original Bionic/pthread ABI and the DSO's thread creation/callback behavior are reconciled with the guest execution model.
