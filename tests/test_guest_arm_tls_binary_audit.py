@@ -58,6 +58,12 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertEqual(result["elf"]["machine"], "ARM")
         self.assertTrue(result["pt_tls"]["present"])
         self.assertEqual(result["pt_tls"]["count"], 1)
+        self.assertEqual(result["pt_tls"]["parsed"][0]["file_size"], 0x10)
+        self.assertEqual(result["pt_tls"]["parsed"][0]["memory_size"], 0x20)
+        self.assertEqual(result["pt_tls"]["parsed"][0]["alignment"], 0x10)
+        self.assertEqual(result["stt_tls_symbols"]["parsed_count"], 1)
+        self.assertEqual(result["stt_tls_symbols"]["defined_count"], 0)
+        self.assertEqual(result["pt_tls_stt_tls_cross_validation"]["status"], "consistent")
         self.assertEqual(result["tls_relocations"]["count"], 5)
         self.assertEqual(result["resolver_relocations"]["count"], 1)
         self.assertEqual(result["tls_and_resolver_symbols"]["count"], 2)
@@ -83,6 +89,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             DYNAMIC, "There are no relocations in this file.\n", "Symbol table empty\n"
         )
         self.assertFalse(result["pt_tls"]["present"])
+        self.assertEqual(result["pt_tls_stt_tls_cross_validation"]["status"], "consistent")
+        self.assertEqual(result["stt_tls_symbols"]["defined_count"], 0)
         self.assertEqual(result["tls_relocations"]["count"], 0)
         self.assertTrue(any("this specific ELF object" in item for item in result["interpretation_limits"]))
 
