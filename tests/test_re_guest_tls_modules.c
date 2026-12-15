@@ -20,6 +20,8 @@ int main(void) {
  assert(re_guest_tls_dtv_bind(&b,&r,ma,&ba)==RE_GUEST_TLS_MODULE_OK);
  assert(a.count==2u&&b.count==1u&&re_guest_tls_dtv_lookup(&a,ma)->guest_base==0x62000000u);
  assert(re_guest_tls_dtv_lookup(&a,mb)->thread_pointer==bb.thread_pointer);
+ assert(re_guest_tls_dtv_lookup(&a,ma)->thread_pointer_offset==8u);
+ assert(re_guest_tls_dtv_lookup(&a,mb)->thread_pointer_offset==8u);
  assert(re_guest_tls_dtv_unbind(&a,ma)==RE_GUEST_TLS_MODULE_OK&&!re_guest_tls_dtv_lookup(&a,ma));
  assert(re_guest_tls_dtv_lookup(&b,ma)!=NULL);
  assert(re_guest_tls_create(&bad,&mem,0x62000200,sx,sizeof(sx),ia,sizeof(ia),0)==RE_GUEST_TLS_OK);
