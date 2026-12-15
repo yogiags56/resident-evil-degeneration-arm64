@@ -36,3 +36,27 @@ REGUESTTHREADCONTEXTStatus re_guest_thread_context_get_tp(
     *guest_tp=context->guest_thread_pointer;
     return RE_GUEST_THREAD_CONTEXT_OK;
 }
+
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_save(
+    REGUESTTHREADCONTEXT *context,const REGUESTCPU *cpu,
+    uint32_t guest_tp,int guest_tp_valid) {
+    if(!context||!cpu||(guest_tp_valid!=0&&guest_tp_valid!=1))
+        return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
+    if(!context->active)return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    context->cpu=*cpu;
+    context->guest_thread_pointer=guest_tp_valid?guest_tp:0u;
+    context->guest_thread_pointer_valid=(uint8_t)guest_tp_valid;
+    return RE_GUEST_THREAD_CONTEXT_OK;
+}
+
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_restore(
+    const REGUESTTHREADCONTEXT *context,REGUESTCPU *cpu,
+    uint32_t *guest_tp,int *guest_tp_valid) {
+    if(!context||!cpu||!guest_tp||!guest_tp_valid)
+        return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
+    if(!context->active)return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    *cpu=context->cpu;
+    *guest_tp=context->guest_thread_pointer;
+    *guest_tp_valid=(int)context->guest_thread_pointer_valid;
+    return RE_GUEST_THREAD_CONTEXT_OK;
+}
