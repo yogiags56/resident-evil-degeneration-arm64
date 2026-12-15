@@ -54,7 +54,7 @@ NOTES = """Displaying notes found in: .note.gnu.build-id
 
 class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_summary_finds_tls_segment_relocations_symbols_and_needed(self):
-        result = audit.summarize_readelf(HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES, ARM_ATTRIBUTES, NOTES)
+        result = audit.summarize_readelf(HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES)
         self.assertEqual(result["elf"]["machine"], "ARM")
         self.assertTrue(result["pt_tls"]["present"])
         self.assertEqual(result["pt_tls"]["count"], 1)
@@ -102,6 +102,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                 "-dW": DYNAMIC,
                 "-rW": RELOCATIONS,
                 "-sW": SYMBOLS,
+                "-AW": ARM_ATTRIBUTES,
+                "-nW": NOTES,
             }[option]
 
         with mock.patch.object(audit, "_run_readelf", side_effect=fake_readelf):
@@ -109,7 +111,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                 "libguest.so", b"\x7fELFsynthetic", Path("libguest.so"),
                 "readelf.exe", "GNU readelf 2.44", 5
             )
-        self.assertEqual(len(observed), 5)
+        self.assertEqual(len(observed), 7)
         self.assertTrue(all(item == b"\x7fELFsynthetic" for item in observed))
         self.assertTrue(result["evidence"]["pt_tls"]["present"])
 
