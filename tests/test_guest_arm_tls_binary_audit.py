@@ -94,6 +94,35 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertEqual(result["tls_relocations"]["count"], 0)
         self.assertTrue(any("this specific ELF object" in item for item in result["interpretation_limits"]))
 
+    def test_cross_validation_rejects_invalid_tls_segment_and_symbol_extent(self):
+        bad_program_headers = """Program Headers:
+  TLS  0x000100 0x00000100 0x00000100 0x000030 0x000020 R   0x18
+"""
+        defined_symbol = """Symbol table '.dynsym':
+   Num: Value Size Type Bind Vis Ndx Name
+     1: 00000018 16 TLS GLOBAL DEFAULT 12 tls_out_of_range
+"""
+        result = audit.summarize_readelf(
+            HEADER, bad_program_headers, DYNAMIC, "", defined_symbol
+        )
+        self.assertEqual(result["pt_tls_stt_tls_cross_validation"]["status"], "inconsistent")
+        self.assertTrue(any("p_filesz exceeds p_memsz" in item for item in result["pt_tls_stt_tls_cross_validation"]["errors"]))
+        self.assertTrue(any("p_align" in item for item in result["pt_tls_stt_tls_cross_validation"]["errors"]))
+        self.assertTrue(any("extends beyond PT_TLS" in item for item in result["pt_tls_stt_tls_cross_validation"]["errors"]))
+
+    def test_defined_tls_symbol_without_pt_tls_is_inconsistent(self):
+        defined_symbol = """Symbol table '.dynsym':
+   Num: Value Size Type Bind Vis Ndx Name
+     1: 00000000 4 TLS GLOBAL DEFAULT 12 tls_without_segment
+"""
+        result = audit.summarize_readelf(
+            HEADER, "Program Headers:\\n  LOAD 0x0 0x0 0x0 0x10 0x10 R E 0x1000\\n",
+            DYNAMIC, "", defined_symbol
+        )
+        self.assertEqual(result["stt_tls_symbols"]["defined_count"], 1)
+        self.assertEqual(result["pt_tls_stt_tls_cross_validation"]["status"], "inconsistent")
+        self.assertTrue(any("no PT_TLS" in item for item in result["pt_tls_stt_tls_cross_validation"]["errors"]))
+
     def test_standalone_elf_input_records_hash_and_report(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "libguest.so"
