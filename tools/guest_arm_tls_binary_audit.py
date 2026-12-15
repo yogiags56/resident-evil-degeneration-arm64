@@ -176,7 +176,7 @@ def summarize_readelf(
     parsed_tls_symbols = []
     for line in symbols.splitlines():
         match = re.match(
-            r"^\\s*\\d+:\\s+([0-9a-fA-F]+)\\s+(\\d+)\\s+TLS\\s+\\S+\\s+\\S+\\s+(\\S+)\\s*(.*)$",
+            r"^\s*\d+:\s+([0-9a-fA-F]+)\s+(\d+)\s+TLS\s+\S+\s+\S+\s+(\S+)\s*(.*)$",
             line,
         )
         if match:
