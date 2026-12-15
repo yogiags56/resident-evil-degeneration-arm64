@@ -37,6 +37,29 @@ REGUESTTHREADCONTEXTStatus re_guest_thread_context_get_tp(
     return RE_GUEST_THREAD_CONTEXT_OK;
 }
 
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_bind_tls(
+    REGUESTTHREADCONTEXT *context,const REGUESTTLSDTV *dtv,uint32_t module_id) {
+    const REGUESTTLSDTVENTRY *match=NULL;
+    if(!context||!dtv||!module_id)return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
+    if(!context->active)return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    if(dtv->count>RE_GUEST_TLS_MAX_DTV_ENTRIES)
+        return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    for(size_t i=0u;i<dtv->count;i++) {
+        const REGUESTTLSDTVENTRY *entry=&dtv->entries[i];
+        if(!entry->active||entry->module_id!=module_id)continue;
+        if(match)return RE_GUEST_THREAD_CONTEXT_E_STATE;
+        match=entry;
+    }
+    if(!match)return RE_GUEST_THREAD_CONTEXT_E_TLS_MODULE;
+    if(!match->block_size||match->thread_pointer_offset>=match->block_size||
+       (uint64_t)match->guest_base+(uint64_t)match->thread_pointer_offset>0xffffffffULL||
+       match->thread_pointer!=match->guest_base+(uint32_t)match->thread_pointer_offset)
+        return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    context->guest_thread_pointer=match->thread_pointer;
+    context->guest_thread_pointer_valid=1u;
+    return RE_GUEST_THREAD_CONTEXT_OK;
+}
+
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_save(
     REGUESTTHREADCONTEXT *context,const REGUESTCPU *cpu,
     uint32_t guest_tp,int guest_tp_valid) {
