@@ -67,6 +67,14 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertIn({"tag": "Tag_CPU_name", "value": '"ARM926EJ-S"'}, result["arm_attribute_tags"])
         self.assertIn({"tag": "Tag_ABI_VFP_args", "value": "VFP registers"}, result["arm_attribute_tags"])
         self.assertEqual(result["gnu_build_ids"], ["0123456789abcdef"])
+        models = result["tls_relocation_models"]
+        self.assertEqual(models["general_dynamic"]["count"], 0)
+        self.assertEqual(models["tls_descriptor"]["count"], 3)
+        self.assertEqual(models["other_tls"]["count"], 2)
+        self.assertEqual(
+            sum(item["count"] for item in models.values()),
+            result["tls_relocations"]["count"],
+        )
 
     def test_absent_tls_is_reported_without_claiming_global_absence(self):
         result = audit.summarize_readelf(
