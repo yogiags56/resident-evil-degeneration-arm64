@@ -50,6 +50,16 @@ python tools\guest_arm_tls_binary_audit.py "C:\Research\libjirobiodg.so" --reade
 
 Keep the APK, extracted ELF files and generated local reports out of Git. The original commercial APK is not included in this repository.
 
+## PT_TLS and STT_TLS structural cross-validation
+
+Stage 128B.7D parses the PT_TLS program-header columns into numeric offset, virtual/physical address, file size, memory size and alignment fields. It also parses defined and undefined STT_TLS symbol rows and reports a separate cross-validation status:
+
+- `consistent`: all inspected rows parsed and no implemented structural inconsistency was found;
+- `incomplete`: at least one row could not be parsed or multiple PT_TLS rows prevent the current single-segment symbol-extent check;
+- `inconsistent`: a checked invariant failed, including p_filesz greater than p_memsz, invalid non-power-of-two p_align, a defined TLS symbol extending beyond the segment's p_memsz, or a defined STT_TLS symbol with no PT_TLS segment.
+
+This is a structural sanity check, not a complete ELF ABI validator. Symbol values and sizes are checked against the PT_TLS memory extent as reported by the ELF symbol table; the audit does not infer a TLS variant, TCB/DTV layout, or Thread Pointer convention. Undefined TLS symbols are retained as imports and are not treated as definitions in the segment.
+
 ## Additional ARM identity evidence
 
 Stages 128B.7A and 128B.7B extend the report with raw ARM attributes and ELF note output, plus structured `arm_attribute_tags` and `gnu_build_ids` fields. These records help distinguish CPU/ABI attributes and identify a donor by GNU Build ID when present. They are identity and compatibility evidence only: they do not establish the TLS variant, TCB layout, or Thread Pointer convention.
@@ -89,6 +99,7 @@ Android Bionic ELF TLS notes are useful host-implementation context, but the gue
 ## Acceptance
 
 - Unit tests cover PT_TLS and ARM TLS relocation reporting.
+- PT_TLS numeric metadata and STT_TLS definitions are cross-validated, including negative tests for inconsistent segment/symbol metadata.
 - ARM attributes and ELF notes/build-ID evidence are preserved when available.
 - APK member scanning excludes non-ELF game assets such as `biohazard.s3e`.
 - No source or binary is executed during the audit.
