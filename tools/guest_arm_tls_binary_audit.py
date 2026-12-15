@@ -154,12 +154,89 @@ def summarize_readelf(
             bucket = "other_tls"
         relocation_models[bucket].append(line)
 
+    parsed_pt_tls = []
+    parse_warnings = []
+    for line in pt_tls_lines:
+        fields = line.split()
+        try:
+            if len(fields) < 8:
+                raise ValueError("expected TLS type plus seven columns")
+            parsed_pt_tls.append({
+                "offset": int(fields[1], 16),
+                "virtual_address": int(fields[2], 16),
+                "physical_address": int(fields[3], 16),
+                "file_size": int(fields[4], 16),
+                "memory_size": int(fields[5], 16),
+                "flags": fields[6],
+                "alignment": int(fields[7], 16),
+            })
+        except (ValueError, IndexError):
+            parse_warnings.append(f"Could not parse PT_TLS row: {line.strip()}")
+
+    parsed_tls_symbols = []
+    for line in symbols.splitlines():
+        match = re.match(
+            r"^\\s*\\d+:\\s+([0-9a-fA-F]+)\\s+(\\d+)\\s+TLS\\s+\\S+\\s+\\S+\\s+(\\S+)\\s*(.*)$",
+            line,
+        )
+        if match:
+            value, size, section, name = match.groups()
+            parsed_tls_symbols.append({
+                "value": int(value, 16),
+                "size": int(size, 10),
+                "section": section,
+                "name": name.strip(),
+                "defined": section not in {"UND", "ABS"},
+            })
+
+    defined_tls_symbols = [item for item in parsed_tls_symbols if item["defined"]]
+    cross_validation_errors = []
+    if len(parsed_pt_tls) != len(pt_tls_lines):
+        parse_warnings.append("One or more PT_TLS rows could not be parsed.")
+    if len(parsed_pt_tls) == 1:
+        segment = parsed_pt_tls[0]
+        if segment["file_size"] > segment["memory_size"]:
+            cross_validation_errors.append("PT_TLS p_filesz exceeds p_memsz.")
+        alignment = segment["alignment"]
+        if alignment not in {0, 1} and alignment & (alignment - 1):
+            cross_validation_errors.append("PT_TLS p_align is not zero, one, or a power of two.")
+        for symbol in defined_tls_symbols:
+            if symbol["value"] + symbol["size"] > segment["memory_size"]:
+                cross_validation_errors.append(
+                    f"Defined STT_TLS symbol {symbol['name']!r} extends beyond PT_TLS p_memsz."
+                )
+    elif not parsed_pt_tls and defined_tls_symbols:
+        cross_validation_errors.append(
+            "Defined STT_TLS symbols exist but this ELF has no PT_TLS program header."
+        )
+    elif len(parsed_pt_tls) > 1:
+        parse_warnings.append("Multiple PT_TLS rows found; symbol extent checks are not applied.")
+
+    if cross_validation_errors:
+        cross_validation_status = "inconsistent"
+    elif parse_warnings:
+        cross_validation_status = "incomplete"
+    else:
+        cross_validation_status = "consistent"
+
     return {
         "elf": header_fields,
         "pt_tls": {
             "present": bool(pt_tls_lines),
             "count": len(pt_tls_lines),
             "entries": pt_tls_lines,
+            "parsed": parsed_pt_tls,
+        },
+        "stt_tls_symbols": {
+            "count": len(tls_symbol_lines),
+            "parsed_count": len(parsed_tls_symbols),
+            "defined_count": len(defined_tls_symbols),
+            "entries": parsed_tls_symbols,
+        },
+        "pt_tls_stt_tls_cross_validation": {
+            "status": cross_validation_status,
+            "errors": cross_validation_errors,
+            "warnings": parse_warnings,
         },
         "tls_relocations": {
             "count": len(tls_relocation_lines),
