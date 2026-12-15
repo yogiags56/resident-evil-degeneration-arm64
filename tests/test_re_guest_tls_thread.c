@@ -17,10 +17,12 @@ int main(void) {
  assert(re_guest_tls_thread_init(&b,0x63010000,arena_b,sizeof(arena_b))==RE_GUEST_TLS_THREAD_OK);
  assert(re_guest_tls_thread_allocate(&a,&registry,&memory,ma,0,&ea)==RE_GUEST_TLS_THREAD_OK);
  assert(ea&&ea->module_id==ma&&ea->guest_base==0x63000000u);
+ assert(ea->thread_pointer_offset==0u);
  assert(memcmp(arena_a,image_a,sizeof(image_a))==0);
  for(size_t i=sizeof(image_a);i<64u;i++)assert(arena_a[i]==0u);
  assert(re_guest_tls_thread_allocate(&a,&registry,&memory,mb,8,&ea)==RE_GUEST_TLS_THREAD_OK);
  assert(ea&&ea->module_id==mb&&ea->guest_base==0x63000040u);
+ assert(ea->thread_pointer_offset==8u);
  assert(((uintptr_t)(arena_a+64u)%32u)==0u);
  assert(re_guest_tls_thread_allocate(&a,&registry,&memory,ma,0,&ea)==RE_GUEST_TLS_THREAD_E_STATE);
  assert(re_guest_tls_thread_allocate(&b,&registry,&memory,ma,0,&eb)==RE_GUEST_TLS_THREAD_OK);
