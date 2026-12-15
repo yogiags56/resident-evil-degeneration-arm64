@@ -23,4 +23,5 @@ This is DTV-to-context bookkeeping only. It does not execute TLS relocations, in
 
 - Source Checks run #2611: passed.
 - Source Checks run #2612: passed, including the expanded host regression suite.
-- Android ARM64 native build run #990: still running at the latest status check; no final build result is claimed here.
+
+- Android ARM64 native build run #990: passed, including the app build and ELF verification steps.
