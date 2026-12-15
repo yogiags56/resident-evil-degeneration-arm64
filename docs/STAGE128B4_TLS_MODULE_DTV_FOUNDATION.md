@@ -16,12 +16,19 @@ Bounded, allocation-free metadata for TLS modules and per-thread DTV entries. Th
 - Lookup returns borrowed metadata; unbind removes only that thread's entry.
 - DTV entries do not own or free TLS blocks. The caller remains responsible for block lifecycle.
 
+## Stage 128B.7E — explicit TP metadata contract
+
+DTV metadata now retains `thread_pointer_offset` separately from the absolute guest `thread_pointer`. The value is derived from the caller-supplied TLS block descriptor at bind time and is checked against the owned TLS block before teardown.
+
+This is deliberately an ABI-neutral bookkeeping improvement. It does not assert whether the guest follows Variant I or Variant II, does not define a TCB layout, and does not install a hardware/software Thread Pointer. Those decisions remain blocked on original guest binary evidence and a verified runtime ABI contract.
+
 ## Regression coverage
 - Sequential module IDs and metadata lookup.
 - Invalid alignment and file/memory size relationship.
 - Successful binds, duplicate rejection, unknown module rejection.
 - Block-size/alignment mismatch rejection.
 - Independent DTV state for two threads.
+- Explicit TP offset retained and validated independently of absolute guest TP.
 - Unbind isolation and TLS block cleanup.
 
 ## Not implemented
