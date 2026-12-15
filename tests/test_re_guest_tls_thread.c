@@ -34,6 +34,25 @@ int main(void) {
  assert(re_guest_tls_thread_destroy(&small,&memory)==RE_GUEST_TLS_THREAD_OK);
  assert(re_guest_memory_region_count(&memory)==0u);
 
+ /* DTV corruption must be detected before the guest mapping is removed. */
+ {
+  REGUESTTLSTHREAD corrupt={0};
+  _Alignas(4096) uint8_t corrupt_arena[4096];
+  const REGUESTTLSDTVENTRY *corrupt_entry;
+  assert(re_guest_tls_thread_init(&corrupt,0x63040000,corrupt_arena,sizeof(corrupt_arena))==RE_GUEST_TLS_THREAD_OK);
+  assert(re_guest_tls_thread_allocate(&corrupt,&registry,&memory,ma,0,&corrupt_entry)==RE_GUEST_TLS_THREAD_OK);
+  assert(corrupt.block_count==1u&&corrupt.dtv.count==1u);
+  corrupt.dtv.entries[0].guest_base+=8u;
+  assert(re_guest_tls_thread_destroy(&corrupt,&memory)==RE_GUEST_TLS_THREAD_E_DTV);
+  assert(corrupt.active==1u&&corrupt.block_count==1u&&corrupt.dtv.count==1u);
+  {
+   void *mapped=NULL;
+   assert(re_guest_memory_resolve(&memory,0x63040000u,1u,RE_GUEST_MEM_READ,&mapped)==RE_GUEST_MEM_OK);
+   assert(mapped==corrupt_arena);
+  }
+  corrupt.dtv.entries[0].guest_base=corrupt.blocks[0].guest_base;
+  assert(re_guest_tls_thread_destroy(&corrupt,&memory)==RE_GUEST_TLS_THREAD_OK);
+ }
  /* A failed unmap must leave the thread active and retryable. */
  {
   REGUESTTLSTHREAD retry={0};
