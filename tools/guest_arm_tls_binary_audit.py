@@ -123,6 +123,33 @@ def summarize_readelf(
         match.group(1).lower()
         for match in re.finditer(r"\bBuild ID:\s*([0-9a-fA-F]+)", notes)
     ]
+    relocation_models = {
+        "general_dynamic": [],
+        "local_dynamic": [],
+        "initial_exec": [],
+        "local_exec": [],
+        "tls_descriptor": [],
+        "other_tls": [],
+    }
+    for line in tls_relocation_lines:
+        kind_match = re.search(r"\bR_ARM_(?:THM_)?(TLS_[A-Z0-9_]+)\b", line)
+        if not kind_match:
+            continue
+        kind = kind_match.group(1)
+        if kind in {"TLS_GD32"}:
+            bucket = "general_dynamic"
+        elif kind in {"TLS_LDM32", "TLS_LDO32"}:
+            bucket = "local_dynamic"
+        elif kind in {"TLS_IE32", "TLS_IE12GP"}:
+            bucket = "initial_exec"
+        elif kind in {"TLS_LE32", "TLS_LE12", "TLS_TPOFF32"}:
+            bucket = "local_exec"
+        elif kind in {"TLS_DESC", "TLS_GOTDESC", "TLS_CALL", "TLS_DESCSEQ",
+                      "THM_TLS_CALL", "THM_TLS_DESCSEQ16", "THM_TLS_DESCSEQ32"}:
+            bucket = "tls_descriptor"
+        else:
+            bucket = "other_tls"
+        relocation_models[bucket].append(line)
 
     return {
         "elf": header_fields,
@@ -134,6 +161,10 @@ def summarize_readelf(
         "tls_relocations": {
             "count": len(tls_relocation_lines),
             "entries": tls_relocation_lines,
+        },
+        "tls_relocation_models": {
+            key: {"count": len(value), "entries": value}
+            for key, value in relocation_models.items()
         },
         "resolver_relocations": {
             "count": len(resolver_relocation_lines),
