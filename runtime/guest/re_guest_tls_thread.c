@@ -72,13 +72,16 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_destroy(REGUESTTLSTHREAD *t,
     REGUESTMEMORY *memory) {
     if(!t||!memory)return RE_GUEST_TLS_THREAD_E_ARGUMENT;
     if(!t->active)return RE_GUEST_TLS_THREAD_E_STATE;
-    for(size_t i=t->block_count;i>0u;i--) {
-        size_t index=i-1u;
+    while(t->block_count>0u) {
+        size_t index=t->block_count-1u;
+        uint32_t module_id=t->module_ids[index];
         if(re_guest_tls_destroy(&t->blocks[index],memory)!=RE_GUEST_TLS_OK)
             return RE_GUEST_TLS_THREAD_E_MEMORY;
-        if(re_guest_tls_dtv_unbind(&t->dtv,t->module_ids[index])!=RE_GUEST_TLS_MODULE_OK)
+        if(re_guest_tls_dtv_unbind(&t->dtv,module_id)!=RE_GUEST_TLS_MODULE_OK)
             return RE_GUEST_TLS_THREAD_E_DTV;
+        memset(&t->blocks[index],0,sizeof(t->blocks[index]));
         t->module_ids[index]=0u;
+        t->block_count--;
     }
     memset(t,0,sizeof(*t));
     return RE_GUEST_TLS_THREAD_OK;
