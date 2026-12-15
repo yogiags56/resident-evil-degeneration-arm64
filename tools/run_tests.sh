@@ -23,7 +23,7 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
   runtime/guest/re_guest_cpu_bus_adapter.c runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_thread_context
-"$CC" "${CFLAGS[@]}" tests/test_re_guest_pthread_keys.c runtime/guest/re_guest_pthread_keys.c \\
+"$CC" "${CFLAGS[@]}" tests/test_re_guest_pthread_keys.c runtime/guest/re_guest_pthread_keys.c \
   -o build/host-tests/test_re_guest_pthread_keys
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_memory.c runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_view.c \
   -o build/host-tests/test_re_guest_memory
