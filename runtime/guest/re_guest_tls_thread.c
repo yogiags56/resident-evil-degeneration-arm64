@@ -9,12 +9,11 @@ static int align_up_size(size_t value,size_t alignment,size_t *out) {
 }
 REGUESTTLSTHREADStatus re_guest_tls_thread_init(REGUESTTLSTHREAD *t,
     uint32_t guest_base,void *host_arena,size_t host_capacity) {
-    uint64_t guest_end=(uint64_t)guest_base+(uint64_t)host_capacity;
     if(!t||!host_arena||!host_capacity)return RE_GUEST_TLS_THREAD_E_ARGUMENT;
     if(t->active)return RE_GUEST_TLS_THREAD_E_STATE;
     if(((uintptr_t)host_arena%(uintptr_t)RE_GUEST_TLS_THREAD_ARENA_ALIGNMENT)!=0u||
        (guest_base%(uint32_t)RE_GUEST_TLS_THREAD_ARENA_ALIGNMENT)!=0u||
-       guest_end>0x100000000ULL)
+       (uint64_t)host_capacity>(0x100000000ULL-(uint64_t)guest_base))
         return RE_GUEST_TLS_THREAD_E_LAYOUT;
     memset(t,0,sizeof(*t));
     re_guest_tls_dtv_init(&t->dtv);
@@ -35,6 +34,12 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_allocate(REGUESTTLSTHREAD *t,
     if(entry_out)*entry_out=NULL;
     if(!t||!registry||!memory||!t->active||!module_id)
         return RE_GUEST_TLS_THREAD_E_ARGUMENT;
+    if(!t->host_arena||!t->host_capacity||
+       t->block_count>RE_GUEST_TLS_THREAD_MAX_BLOCKS||
+       t->dtv.count>RE_GUEST_TLS_MAX_DTV_ENTRIES||
+       t->block_count!=t->dtv.count||
+       t->arena_used>t->host_capacity)
+        return RE_GUEST_TLS_THREAD_E_STATE;
     if(re_guest_tls_dtv_lookup(&t->dtv,module_id))
         return RE_GUEST_TLS_THREAD_E_STATE;
     m=re_guest_tls_find_module(registry,module_id);
@@ -50,7 +55,7 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_allocate(REGUESTTLSTHREAD *t,
         return RE_GUEST_TLS_THREAD_E_CAPACITY;
     guest_address=(uint64_t)t->guest_base+(uint64_t)offset;
     if(guest_address>0xffffffffULL||
-       guest_address+(uint64_t)m->memory_size>0x100000000ULL)
+       (uint64_t)m->memory_size>(0x100000000ULL-guest_address))
         return RE_GUEST_TLS_THREAD_E_LAYOUT;
     if(re_guest_tls_create(&pending,memory,(uint32_t)guest_address,
        t->host_arena+offset,m->memory_size,m->template_bytes,m->file_size,
@@ -72,6 +77,10 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_destroy(REGUESTTLSTHREAD *t,
     REGUESTMEMORY *memory) {
     if(!t||!memory)return RE_GUEST_TLS_THREAD_E_ARGUMENT;
     if(!t->active)return RE_GUEST_TLS_THREAD_E_STATE;
+    if(t->block_count>RE_GUEST_TLS_THREAD_MAX_BLOCKS||
+       t->dtv.count>RE_GUEST_TLS_MAX_DTV_ENTRIES||
+       t->block_count!=t->dtv.count)
+        return RE_GUEST_TLS_THREAD_E_DTV;
     while(t->block_count>0u) {
         size_t index=t->block_count-1u;
         uint32_t module_id=t->module_ids[index];
