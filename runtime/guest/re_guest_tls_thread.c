@@ -75,6 +75,14 @@ REGUESTTLSTHREADStatus re_guest_tls_thread_destroy(REGUESTTLSTHREAD *t,
     while(t->block_count>0u) {
         size_t index=t->block_count-1u;
         uint32_t module_id=t->module_ids[index];
+        const REGUESTTLSDTVENTRY *entry;
+        if(!module_id||!t->blocks[index].active)
+            return RE_GUEST_TLS_THREAD_E_DTV;
+        entry=re_guest_tls_dtv_lookup(&t->dtv,module_id);
+        if(!entry||entry->guest_base!=t->blocks[index].guest_base||
+           entry->thread_pointer!=t->blocks[index].thread_pointer||
+           entry->block_size!=t->blocks[index].block_size)
+            return RE_GUEST_TLS_THREAD_E_DTV;
         if(re_guest_tls_destroy(&t->blocks[index],memory)!=RE_GUEST_TLS_OK)
             return RE_GUEST_TLS_THREAD_E_MEMORY;
         if(re_guest_tls_dtv_unbind(&t->dtv,module_id)!=RE_GUEST_TLS_MODULE_OK)
