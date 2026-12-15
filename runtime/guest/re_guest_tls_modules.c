@@ -25,7 +25,8 @@ REGUESTTLSMODULEStatus re_guest_tls_dtv_bind(REGUESTTLSDTV *d,const REGUESTTLSRE
  m=re_guest_tls_find_module(r,id);if(!m)return RE_GUEST_TLS_MODULE_E_NOT_FOUND;
  if(re_guest_tls_dtv_lookup(d,id))return RE_GUEST_TLS_MODULE_E_DUPLICATE;
  if(b->block_size<m->memory_size||(b->guest_base%m->alignment)!=0u||b->thread_pointer<b->guest_base||
-    ((uint64_t)b->thread_pointer-(uint64_t)b->guest_base)>=(uint64_t)b->block_size)return RE_GUEST_TLS_MODULE_E_LAYOUT;
+    ((uint64_t)b->thread_pointer-(uint64_t)b->guest_base)>=(uint64_t)b->block_size||
+    (((uint64_t)b->thread_pointer-(uint64_t)b->guest_base)&7u)!=0u)return RE_GUEST_TLS_MODULE_E_LAYOUT;
  if(d->count>=RE_GUEST_TLS_MAX_DTV_ENTRIES)return RE_GUEST_TLS_MODULE_E_CAPACITY;
  memset(&p,0,sizeof(p));p.module_id=id;p.guest_base=b->guest_base;p.thread_pointer=b->thread_pointer;p.block_size=b->block_size;p.thread_pointer_offset=(size_t)((uint64_t)b->thread_pointer-(uint64_t)b->guest_base);p.active=1u;
  d->entries[d->count++]=p;return RE_GUEST_TLS_MODULE_OK;
