@@ -129,7 +129,9 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
                      HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES,
                      HEADER.replace("ELF32", "ELF64").replace("ARM", "AArch64"),
                      PROGRAM_HEADERS.replace("TLS ", "TLS "),
-                     DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
+                     DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES,
+                     HEADER.replace("ELF32", "ELF64").replace("ARM", "AArch64"),
+                     PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                  ]):
                 result = audit.audit_input(path)
             self.assertEqual(result["input"]["kind"], "apk")
