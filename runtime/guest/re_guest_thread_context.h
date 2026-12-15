@@ -32,6 +32,14 @@ REGUESTTHREADCONTEXTStatus re_guest_thread_context_clear_tp(
     REGUESTTHREADCONTEXT *context);
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_get_tp(
     const REGUESTTHREADCONTEXT *context,uint32_t *guest_tp);
+/* Atomically snapshot/restore the currently modeled guest CPU and opaque TP.
+ * This is a context-state primitive, not a scheduler or host-register switch. */
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_save(
+    REGUESTTHREADCONTEXT *context,const REGUESTCPU *cpu,
+    uint32_t guest_tp,int guest_tp_valid);
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_restore(
+    const REGUESTTHREADCONTEXT *context,REGUESTCPU *cpu,
+    uint32_t *guest_tp,int *guest_tp_valid);
 #ifdef __cplusplus
 }
 #endif
