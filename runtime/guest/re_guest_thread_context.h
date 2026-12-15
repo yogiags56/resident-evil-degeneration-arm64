@@ -1,6 +1,7 @@
 #ifndef RE_GUEST_THREAD_CONTEXT_H
 #define RE_GUEST_THREAD_CONTEXT_H
 #include "re_guest_cpu.h"
+#include "re_guest_tls_modules.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -19,21 +20,23 @@ typedef enum {
     RE_GUEST_THREAD_CONTEXT_OK=0,
     RE_GUEST_THREAD_CONTEXT_E_ARGUMENT=-940,
     RE_GUEST_THREAD_CONTEXT_E_STATE=-941,
-    RE_GUEST_THREAD_CONTEXT_E_TP_UNSET=-942
+    RE_GUEST_THREAD_CONTEXT_E_TP_UNSET=-942,
+    RE_GUEST_THREAD_CONTEXT_E_TLS_MODULE=-943
 } REGUESTTHREADCONTEXTStatus;
 
-/* Initialize a standalone guest thread context at an ARM/Thumb entry point. */
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_init(
     REGUESTTHREADCONTEXT *context,uint32_t entry,int thumb);
-/* Store an ABI-opaque guest TP value without touching host registers. */
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_set_tp(
     REGUESTTHREADCONTEXT *context,uint32_t guest_tp);
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_clear_tp(
     REGUESTTHREADCONTEXT *context);
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_get_tp(
     const REGUESTTHREADCONTEXT *context,uint32_t *guest_tp);
-/* Atomically snapshot/restore the currently modeled guest CPU and opaque TP.
- * This is a context-state primitive, not a scheduler or host-register switch. */
+/* Bind the opaque TP from one module's per-thread DTV entry. This does not
+ * assign TPIDR/ABI semantics; it only transfers the allocator's guest address. */
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_bind_tls(
+    REGUESTTHREADCONTEXT *context,const REGUESTTLSDTV *dtv,uint32_t module_id);
+/* Snapshot/restore the currently modeled guest CPU and opaque TP. */
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_save(
     REGUESTTHREADCONTEXT *context,const REGUESTCPU *cpu,
     uint32_t guest_tp,int guest_tp_valid);
