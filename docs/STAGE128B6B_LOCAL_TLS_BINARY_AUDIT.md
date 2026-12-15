@@ -17,8 +17,8 @@ The tool accepts:
 For each ELF object it records:
 - SHA-256 and byte size;
 - ELF class, byte order, type and machine from `readelf -hW`;
-- ARM EABI attributes from `readelf -AW` (when present);
-- ELF note records, including GNU build ID, from `readelf -nW` (when present);
+- ARM EABI attributes from `readelf -AW` (when present), including parsed `Tag_*` name/value records;
+- ELF note records from `readelf -nW` (when present), including parsed GNU Build ID values;
 - every program-header row whose type is `TLS` from `readelf -lW`;
 - ARM TLS relocation rows from `readelf -rW`;
 - TLS/resolver symbol rows from `readelf -sW`;
@@ -52,7 +52,7 @@ Keep the APK, extracted ELF files and generated local reports out of Git. The or
 
 ## Additional ARM identity evidence
 
-Stage 128B.7A extends the report with the raw ARM attributes and ELF note output. These records help distinguish CPU/ABI attributes and record a GNU build ID when the donor contains one. They are identity and compatibility evidence only: they do not establish the TLS variant, TCB layout, or Thread Pointer convention.
+Stages 128B.7A and 128B.7B extend the report with raw ARM attributes and ELF note output, plus structured `arm_attribute_tags` and `gnu_build_ids` fields. These records help distinguish CPU/ABI attributes and identify a donor by GNU Build ID when present. They are identity and compatibility evidence only: they do not establish the TLS variant, TCB layout, or Thread Pointer convention.
 
 ## Existing binary evidence — what is and is not established
 
