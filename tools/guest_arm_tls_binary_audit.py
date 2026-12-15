@@ -114,6 +114,15 @@ def summarize_readelf(
         for line in dynamic.splitlines()
         if re.search(r"TLS|FLAGS", line, re.IGNORECASE)
     ]
+    arm_attribute_tags = []
+    for line in arm_attributes.splitlines():
+        match = re.match(r"^\\s*(Tag_[A-Za-z0-9_]+):\\s*(.*?)\\s*$", line)
+        if match:
+            arm_attribute_tags.append({"tag": match.group(1), "value": match.group(2)})
+    gnu_build_ids = [
+        match.group(1).lower()
+        for match in re.finditer(r"\\bBuild ID:\\s*([0-9a-fA-F]+)", notes)
+    ]
 
     return {
         "elf": header_fields,
@@ -137,6 +146,8 @@ def summarize_readelf(
         "dynamic_dependencies": needed_lines,
         "dynamic_tls_metadata": dynamic_tls_lines,
         "arm_attributes": [line.rstrip() for line in arm_attributes.splitlines() if line.strip()],
+        "arm_attribute_tags": arm_attribute_tags,
+        "gnu_build_ids": gnu_build_ids,
         "notes": [line.rstrip() for line in notes.splitlines() if line.strip()],
         "interpretation_limits": [
             "No PT_TLS header means only that this specific ELF object has no PT_TLS segment.",
