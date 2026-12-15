@@ -2,6 +2,7 @@
 #define RE_GUEST_THREAD_CONTEXT_H
 #include "re_guest_cpu.h"
 #include "re_guest_tls_modules.h"
+#include "re_guest_pthread_keys.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -14,6 +15,7 @@ typedef struct {
     uint32_t guest_thread_pointer;
     uint8_t guest_thread_pointer_valid;
     uint8_t active;
+    REGUESTPTHREADKEYTHREAD pthread_keys;
 } REGUESTTHREADCONTEXT;
 
 typedef enum {
