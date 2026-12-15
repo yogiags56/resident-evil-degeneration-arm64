@@ -128,6 +128,7 @@ def summarize_readelf(
         "local_dynamic": [],
         "initial_exec": [],
         "local_exec": [],
+        "dynamic_module_offset": [],
         "tls_descriptor": [],
         "other_tls": [],
     }
@@ -144,6 +145,8 @@ def summarize_readelf(
             bucket = "initial_exec"
         elif kind in {"TLS_LE32", "TLS_LE12", "TLS_TPOFF32"}:
             bucket = "local_exec"
+        elif kind in {"TLS_DTPMOD32", "TLS_DTPOFF32"}:
+            bucket = "dynamic_module_offset"
         elif kind in {"TLS_DESC", "TLS_GOTDESC", "TLS_CALL", "TLS_DESCSEQ",
                       "TLS_DESCSEQ16", "TLS_DESCSEQ32"}:
             bucket = "tls_descriptor"
