@@ -42,11 +42,19 @@ SYMBOLS = """Symbol table '.dynsym':
      1: 00000000 4 TLS GLOBAL DEFAULT UND tls_counter
      2: 00000000 0 FUNC GLOBAL DEFAULT UND __tls_get_addr
 """
+ARM_ATTRIBUTES = """Attribute Section: aeabi
+  Tag_CPU_name: "ARM926EJ-S"
+  Tag_ABI_VFP_args: VFP registers
+"""
+NOTES = """Displaying notes found in: .note.gnu.build-id
+  GNU                  0x00000014 NT_GNU_BUILD_ID
+    Build ID: 0123456789abcdef
+"""
 
 
 class GuestArmTLSBinaryAuditTests(unittest.TestCase):
     def test_summary_finds_tls_segment_relocations_symbols_and_needed(self):
-        result = audit.summarize_readelf(HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS)
+        result = audit.summarize_readelf(HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES, ARM_ATTRIBUTES, NOTES)
         self.assertEqual(result["elf"]["machine"], "ARM")
         self.assertTrue(result["pt_tls"]["present"])
         self.assertEqual(result["pt_tls"]["count"], 1)
@@ -54,6 +62,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         self.assertEqual(result["resolver_relocations"]["count"], 1)
         self.assertEqual(result["tls_and_resolver_symbols"]["count"], 2)
         self.assertEqual(result["dynamic_dependencies"], ["0x00000001 (NEEDED) Shared library: [libc.so]"])
+        self.assertTrue(any("Tag_CPU_name" in line for line in result["arm_attributes"]))
+        self.assertTrue(any("Build ID:" in line for line in result["notes"]))
 
     def test_absent_tls_is_reported_without_claiming_global_absence(self):
         result = audit.summarize_readelf(
@@ -72,7 +82,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \
                  mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
-                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                  ]):
                 result = audit.audit_input(path)
             self.assertEqual(result["input"]["kind"], "elf")
@@ -114,10 +124,10 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
                  mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
-                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS,
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES,
                      HEADER.replace("ELF32", "ELF64").replace("ARM", "AArch64"),
                      PROGRAM_HEADERS.replace("TLS ", "TLS "),
-                     DYNAMIC, RELOCATIONS, SYMBOLS
+                     DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                  ]):
                 result = audit.audit_input(path)
             self.assertEqual(result["input"]["kind"], "apk")
@@ -149,7 +159,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/readelf"), \
                  mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
-                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                  ]):
                 result = audit.audit_input(path, expected_input_sha256=digest, expected_object_sha256=digest)
             self.assertTrue(result["hash_verification"]["input_verified"])
@@ -171,7 +181,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"), \
                  mock.patch.object(audit.subprocess, "run", return_value=version), \
                  mock.patch.object(audit, "_run_readelf", side_effect=[
-                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                     HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                  ]):
                 result = audit.audit_input(
                     path, member="lib/armeabi/libjirobiodg.so",
@@ -204,7 +214,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
                 with mock.patch.object(audit.subprocess, "run", return_value=version):
                     with mock.patch.object(audit, "_run_readelf", side_effect=[
-                        wrong_class, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                        wrong_class, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                     ]):
                         with self.assertRaisesRegex(audit.TLSAuditError, "not ELF32/ARM"):
                             audit.audit_input(path, require_elf32_arm=True)
@@ -213,7 +223,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
                 with mock.patch.object(audit.subprocess, "run", return_value=version):
                     with mock.patch.object(audit, "_run_readelf", side_effect=[
-                        wrong_machine, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                        wrong_machine, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                     ]):
                         with self.assertRaisesRegex(audit.TLSAuditError, "not ELF32/ARM"):
                             audit.audit_input(path, require_elf32_arm=True)
@@ -226,7 +236,7 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
             with mock.patch.object(audit, "_resolve_readelf", return_value="/usr/bin/llvm-readelf"):
                 with mock.patch.object(audit.subprocess, "run", return_value=version):
                     with mock.patch.object(audit, "_run_readelf", side_effect=[
-                        HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS
+                        HEADER, PROGRAM_HEADERS, DYNAMIC, RELOCATIONS, SYMBOLS, ARM_ATTRIBUTES, NOTES
                     ]):
                         result = audit.audit_input(path, require_elf32_arm=True)
             self.assertEqual(result["objects_scanned"], 1)
