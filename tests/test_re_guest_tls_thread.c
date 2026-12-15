@@ -34,6 +34,25 @@ int main(void) {
  assert(re_guest_tls_thread_destroy(&small,&memory)==RE_GUEST_TLS_THREAD_OK);
  assert(re_guest_memory_region_count(&memory)==0u);
 
+ /* Reject guest arenas whose end would exceed the 32-bit guest address space. */
+ {
+  REGUESTTLSTHREAD invalid={0};
+  _Alignas(4096) uint8_t invalid_arena[4096];
+  assert(re_guest_tls_thread_init(&invalid,0xfffff000u,invalid_arena,sizeof(invalid_arena)+1u)==RE_GUEST_TLS_THREAD_E_LAYOUT);
+  assert(invalid.active==0u);
+ }
+ /* Corrupt block/DTV counts must be rejected before array access. */
+ {
+  REGUESTTLSTHREAD corrupt_count={0};
+  _Alignas(4096) uint8_t count_arena[4096];
+  const REGUESTTLSDTVENTRY *count_entry=NULL;
+  assert(re_guest_tls_thread_init(&corrupt_count,0x63050000,count_arena,sizeof(count_arena))==RE_GUEST_TLS_THREAD_OK);
+  assert(re_guest_tls_thread_allocate(&corrupt_count,&registry,&memory,ma,0,&count_entry)==RE_GUEST_TLS_THREAD_OK);
+  corrupt_count.block_count=RE_GUEST_TLS_THREAD_MAX_BLOCKS+1u;
+  assert(re_guest_tls_thread_destroy(&corrupt_count,&memory)==RE_GUEST_TLS_THREAD_E_DTV);
+  corrupt_count.block_count=1u;
+  assert(re_guest_tls_thread_destroy(&corrupt_count,&memory)==RE_GUEST_TLS_THREAD_OK);
+ }
  /* DTV corruption must be detected before the guest mapping is removed. */
  {
   REGUESTTLSTHREAD corrupt={0};
