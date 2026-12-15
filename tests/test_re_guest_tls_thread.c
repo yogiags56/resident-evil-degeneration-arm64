@@ -33,5 +33,24 @@ int main(void) {
  assert(re_guest_tls_thread_destroy(&b,&memory)==RE_GUEST_TLS_THREAD_OK);
  assert(re_guest_tls_thread_destroy(&small,&memory)==RE_GUEST_TLS_THREAD_OK);
  assert(re_guest_memory_region_count(&memory)==0u);
+
+ /* A failed unmap must leave the thread active and retryable. */
+ {
+  REGUESTTLSTHREAD retry={0};
+  _Alignas(4096) uint8_t retry_arena[4096];
+  const REGUESTTLSDTVENTRY *retry_entry=NULL;
+  assert(re_guest_tls_thread_init(&retry,0x63030000,retry_arena,sizeof(retry_arena))==RE_GUEST_TLS_THREAD_OK);
+  assert(re_guest_tls_thread_allocate(&retry,&registry,&memory,ma,0,&retry_entry)==RE_GUEST_TLS_THREAD_OK);
+  assert(retry.block_count==1u&&retry.dtv.count==1u);
+  assert(re_guest_memory_unmap(&memory,retry.blocks[0].guest_base)==RE_GUEST_MEM_OK);
+  assert(re_guest_tls_thread_destroy(&retry,&memory)==RE_GUEST_TLS_THREAD_E_MEMORY);
+  assert(retry.active==1u&&retry.block_count==1u&&retry.dtv.count==1u);
+  assert(re_guest_tls_thread_allocate(&retry,&registry,&memory,mb,0,&retry_entry)==RE_GUEST_TLS_THREAD_E_MEMORY);
+  assert(re_guest_memory_map_ex(&memory,retry.blocks[0].guest_base,retry.blocks[0].block_size,
+      retry_arena,RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE,RE_GUEST_MEM_TYPE_NORMAL)==RE_GUEST_MEM_OK);
+  assert(re_guest_tls_thread_destroy(&retry,&memory)==RE_GUEST_TLS_THREAD_OK);
+  assert(retry.active==0u&&retry.block_count==0u&&retry.dtv.count==0u);
+  assert(re_guest_memory_region_count(&memory)==0u);
+ }
  puts("Guest TLS per-thread arena allocator tests: PASS");return 0;
 }
