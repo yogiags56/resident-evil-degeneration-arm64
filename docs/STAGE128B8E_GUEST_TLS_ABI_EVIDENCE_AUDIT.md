@@ -59,3 +59,38 @@ bash tools/audit_guest_tls_abi.sh \
 The collector writes the ELF header, program headers, section headers, dynamic section, dynamic symbols, dynamic relocations, full ARM disassembly, and a searchable candidate index. The index is a triage aid, not an ABI verdict; the full outputs must be reviewed. In particular, a lack of grep hits does not prove the absence of a TLS segment or instruction sequence.
 
 This tool audits only the supplied ELF DSO. The compressed XE3U payload requires its own verified extraction/decompression and code-format-aware analysis. The collector has been added to the repository but has not been run against the proprietary original binary in this workspace, and no audit findings are inferred from its creation.
+
+## Verified donor APK supplied for this audit
+
+A user-supplied donor APK was inspected locally (the APK itself is not committed to this repository).
+
+- APK: `Resident Evil Degeneration by JawaDroidNew.apk`
+- APK size: 20,001,777 bytes
+- APK SHA-256: `6654b4af083a899b5c75de92a66b485435b3ce6ac65afbe96082d5ede4eb23d2`
+- Embedded DSO: `lib/armeabi/libjirobiodg.so`, 431,528 bytes
+- Embedded DSO SHA-256: `ce6c9f6f7339f226c1f060744ddb89d7b187d01a8b20571cd417896bf4c4fcf0`
+
+The embedded DSO hash exactly matches the expected hash already recorded by the repository's TLS audit procedure. This gives us the exact ELF input needed for reproducible follow-up analysis.
+
+### Direct ELF findings from the supplied APK
+
+The embedded DSO was inspected with GNU `readelf` and `objdump`:
+
+- ELF32, little-endian, ARM, EABI5, shared object, stripped.
+- Five program headers; **no `PT_TLS` program header** is present.
+- No `STT_TLS` entries were found in the dynamic symbol table.
+- Relocation inventory: 3,920 `R_ARM_RELATIVE`, 135 `R_ARM_JUMP_SLOT`, and 2 `R_ARM_ABS32` (4,057 total across `.rel.dyn` and `.rel.plt`); no `R_ARM_TLS_*` relocation appears.
+- `objdump -d` produced no `MRC`/`MCR` instruction matches in this DSO.
+- Dynamic imports include `pthread_key_create`, `pthread_getspecific`, `pthread_setspecific`, and `pthread_self`.
+
+These findings are conclusive for this exact shared object and its inspected ELF metadata. They are **not** proof that the XE3U game image has no TLS-related behavior. In particular, the lack of MRC/MCR in the DSO does not establish the game's thread-pointer convention.
+
+### Other payloads present in the APK
+
+- `assets/biohazard.s3e`: 673,661-byte LZMA-alone stream. It decompresses to 1,660,600 bytes beginning with the `XE3U` signature. Decompressed payload SHA-256: `66b4987fbc419be8b4c91e0d0ee1f57fd8cb40771ee92ee7c38658b799fb5e5fd`.
+- `assets/main.dz`: 14,552,804 bytes, begins with `DTRZ/`, and contains the game resource archive (language data and level/resource group names).
+- `assets/app.icf`: reports game build number `196016`, app version `1.00.03`, and identifies `biohazard.s3e` as the game executable.
+
+### Stage 128B.8E status update
+
+The ELF DSO portion of the audit is now evidence-backed and can be marked complete for this exact hash. The broader game TLS ABI audit remains **partially blocked** until the XE3U payload's executable sections, code/fixup format, and thread-related instruction sequences are mapped and analyzed. Do not infer a TPIDR convention from the DSO-only findings.
