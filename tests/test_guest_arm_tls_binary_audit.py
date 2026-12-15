@@ -70,7 +70,8 @@ class GuestArmTLSBinaryAuditTests(unittest.TestCase):
         models = result["tls_relocation_models"]
         self.assertEqual(models["general_dynamic"]["count"], 0)
         self.assertEqual(models["tls_descriptor"]["count"], 3)
-        self.assertEqual(models["other_tls"]["count"], 2)
+        self.assertEqual(models["dynamic_module_offset"]["count"], 2)
+        self.assertEqual(models["other_tls"]["count"], 0)
         self.assertEqual(
             sum(item["count"] for item in models.values()),
             result["tls_relocations"]["count"],
