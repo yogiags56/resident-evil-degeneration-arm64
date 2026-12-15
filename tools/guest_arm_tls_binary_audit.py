@@ -72,7 +72,8 @@ def _run_readelf(tool: str, option: str, file_path: Path, timeout: int) -> str:
 
 
 def summarize_readelf(
-    header: str, program_headers: str, dynamic: str, relocations: str, symbols: str
+    header: str, program_headers: str, dynamic: str, relocations: str, symbols: str,
+    arm_attributes: str = "", notes: str = "",
 ) -> dict[str, Any]:
     """Extract TLS-specific records while preserving the exact readelf evidence."""
     header_fields: dict[str, str] = {}
@@ -135,6 +136,8 @@ def summarize_readelf(
         },
         "dynamic_dependencies": needed_lines,
         "dynamic_tls_metadata": dynamic_tls_lines,
+        "arm_attributes": [line.rstrip() for line in arm_attributes.splitlines() if line.strip()],
+        "notes": [line.rstrip() for line in notes.splitlines() if line.strip()],
         "interpretation_limits": [
             "No PT_TLS header means only that this specific ELF object has no PT_TLS segment.",
             "No TLS relocation in this report does not prove that the containing APK or XE3U game image never uses TLS.",
@@ -160,7 +163,7 @@ def _audit_object(
         file_path.write_bytes(data)
         outputs = {
             option: _run_readelf(tool, option, file_path, timeout)
-            for option in ("-hW", "-lW", "-dW", "-rW", "-sW")
+            for option in ("-hW", "-lW", "-dW", "-rW", "-sW", "-AW", "-nW")
         }
     return {
         "member": label,
@@ -169,7 +172,7 @@ def _audit_object(
         "tool": {"path": tool, "version": tool_version},
         "evidence": summarize_readelf(
             outputs["-hW"], outputs["-lW"], outputs["-dW"],
-            outputs["-rW"], outputs["-sW"]
+            outputs["-rW"], outputs["-sW"], outputs["-AW"], outputs["-nW"]
         ),
     }
 
