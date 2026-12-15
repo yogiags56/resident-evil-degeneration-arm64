@@ -116,12 +116,12 @@ def summarize_readelf(
     ]
     arm_attribute_tags = []
     for line in arm_attributes.splitlines():
-        match = re.match(r"^\\s*(Tag_[A-Za-z0-9_]+):\\s*(.*?)\\s*$", line)
+        match = re.match(r"^\s*(Tag_[A-Za-z0-9_]+):\s*(.*?)\s*$", line)
         if match:
             arm_attribute_tags.append({"tag": match.group(1), "value": match.group(2)})
     gnu_build_ids = [
         match.group(1).lower()
-        for match in re.finditer(r"\\bBuild ID:\\s*([0-9a-fA-F]+)", notes)
+        for match in re.finditer(r"\bBuild ID:\s*([0-9a-fA-F]+)", notes)
     ]
 
     return {
