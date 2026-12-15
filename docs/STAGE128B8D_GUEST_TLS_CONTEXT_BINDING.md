@@ -18,3 +18,9 @@ Native regression covers:
 ## Deliberate limits
 
 This is DTV-to-context bookkeeping only. It does not execute TLS relocations, interpret guest TPIDR instructions, select a Linux TLS variant, switch threads, or write host TLS/TPIDR state. ABI evidence from the original guest ELF and instruction sequences is still required.
+
+## CI status
+
+- Source Checks run #2611: passed.
+- Source Checks run #2612: passed, including the expanded host regression suite.
+- Android ARM64 native build run #990: still running at the latest status check; no final build result is claimed here.
