@@ -45,7 +45,8 @@ int main(void) {
   assert(re_guest_memory_unmap(&memory,retry.blocks[0].guest_base)==RE_GUEST_MEM_OK);
   assert(re_guest_tls_thread_destroy(&retry,&memory)==RE_GUEST_TLS_THREAD_E_MEMORY);
   assert(retry.active==1u&&retry.block_count==1u&&retry.dtv.count==1u);
-  assert(re_guest_tls_thread_allocate(&retry,&registry,&memory,mb,0,&retry_entry)==RE_GUEST_TLS_THREAD_E_MEMORY);
+  assert(re_guest_tls_thread_allocate(&retry,&registry,&memory,mb,0,&retry_entry)==RE_GUEST_TLS_THREAD_OK);
+  assert(retry.block_count==2u&&retry.dtv.count==2u);
   assert(re_guest_memory_map_ex(&memory,retry.blocks[0].guest_base,retry.blocks[0].block_size,
       retry_arena,RE_GUEST_MEM_READ|RE_GUEST_MEM_WRITE,RE_GUEST_MEM_TYPE_NORMAL)==RE_GUEST_MEM_OK);
   assert(re_guest_tls_thread_destroy(&retry,&memory)==RE_GUEST_TLS_THREAD_OK);
