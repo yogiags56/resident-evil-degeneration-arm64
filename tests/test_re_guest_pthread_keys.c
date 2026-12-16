@@ -40,6 +40,9 @@ int main(void) {
     assert(re_guest_pthread_key_create(&registry,0u,&key2)==RE_GUEST_PTHREAD_KEYS_OK);
     assert(re_guest_pthread_setspecific(&registry,&a,key2,0x63000000u)==RE_GUEST_PTHREAD_KEYS_OK);
     assert(re_guest_pthread_keys_take_destructor(&registry,&a,&taken_key,&taken_destructor,&taken_value)==0);
+    /* Keys without a destructor keep their value until thread teardown. */
+    assert(re_guest_pthread_getspecific(&registry,&a,key2,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x63000000u);
+    assert(re_guest_pthread_keys_take_destructor(&registry,&a,&taken_key,&taken_destructor,&taken_value)==0);
     assert(re_guest_pthread_getspecific(&registry,&a,key2,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x63000000u);
 
     assert(re_guest_pthread_key_delete(&registry,key)==RE_GUEST_PTHREAD_KEYS_OK);
