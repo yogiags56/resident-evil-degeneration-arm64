@@ -39,6 +39,8 @@ typedef struct {
 
 void re_guest_pthread_keys_registry_init(REGUESTPTHREADKEYREGISTRY *registry);
 void re_guest_pthread_keys_thread_init(REGUESTPTHREADKEYTHREAD *thread);
+/* Discard every per-thread value during guest thread teardown. */
+void re_guest_pthread_keys_thread_clear(REGUESTPTHREADKEYTHREAD *thread);
 REGUESTPTHREADKEYSStatus re_guest_pthread_key_create(
     REGUESTPTHREADKEYREGISTRY *registry,uint32_t destructor_guest_address,
     uint32_t *key_out);
