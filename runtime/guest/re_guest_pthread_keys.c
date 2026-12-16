@@ -22,6 +22,10 @@ void re_guest_pthread_keys_thread_init(REGUESTPTHREADKEYTHREAD *thread) {
     if(thread)memset(thread,0,sizeof(*thread));
 }
 
+void re_guest_pthread_keys_thread_clear(REGUESTPTHREADKEYTHREAD *thread) {
+    if(thread)memset(thread,0,sizeof(*thread));
+}
+
 REGUESTPTHREADKEYSStatus re_guest_pthread_key_create(
     REGUESTPTHREADKEYREGISTRY *registry,uint32_t destructor_guest_address,
     uint32_t *key_out) {
