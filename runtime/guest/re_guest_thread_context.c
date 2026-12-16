@@ -6,6 +6,7 @@ REGUESTTHREADCONTEXTStatus re_guest_thread_context_init(
     if(!context)return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
     memset(context,0,sizeof(*context));
     re_guest_cpu_reset(&context->cpu,entry,thumb);
+    re_guest_pthread_keys_thread_init(&context->pthread_keys);
     context->active=1u;
     return RE_GUEST_THREAD_CONTEXT_OK;
 }
