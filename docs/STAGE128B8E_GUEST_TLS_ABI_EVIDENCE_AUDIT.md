@@ -137,3 +137,12 @@ For these exact inputs, there is no ELF TLS segment, no dynamic TLS symbol, and 
 Do not invent TPIDRURO/TPIDRURW semantics from these findings. Keep the guest Thread Pointer opaque. The immediate runtime requirement evidenced by this DSO is a guest pthread-key API model plus thread and synchronization lifecycle support; this is separate from compiler TLS access emulation.
 
 The DSO findings are closed for the exact SHA-256 above. Full runtime thread ABI certification remains open until the original Bionic/pthread ABI and the DSO's thread creation/callback behavior are reconciled with the guest execution model.
+
+
+## Stage 128B.8F — pthread key thread-storage semantics
+
+The guest pthread-key model now preserves values for active keys without destructors during destructor scans. Values for deleted keys are discarded when encountered. A dedicated thread-clear API discards all per-thread key values at guest thread teardown; it does not invoke callbacks. The guest thread context initializes its pthread-key storage during context initialization.
+
+The destructor interface still returns one guest callback address and value at a time. The runtime must execute that guest callback and repeat scans according to the target pthread ABI's destructor-iteration limit. This commit does not claim complete POSIX destructor iteration or pthread lifecycle integration.
+
+Host regression coverage was extended for no-destructor value retention and explicit thread teardown cleanup. CI for these latest commits has not yet been observed; do not mark the host suite or Android build as passing until their workflow runs complete successfully.
