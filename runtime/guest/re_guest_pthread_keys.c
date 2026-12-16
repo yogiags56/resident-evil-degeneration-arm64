@@ -135,8 +135,13 @@ int re_guest_pthread_keys_take_destructor(
         const REGUESTPTHREADKEYDEF *definition;
         if(!value->key_id||!value->value)continue;
         definition=find_key(registry,value->key_id);
-        if(!definition||!definition->destructor_guest_address) {
+        if(!definition) {
+            /* A deleted key must not leave a stale value in this thread. */
             memset(value,0,sizeof(*value));
+            continue;
+        }
+        if(!definition->destructor_guest_address) {
+            /* POSIX keys without destructors retain their value until thread exit. */
             continue;
         }
         *key_id_out=value->key_id;
