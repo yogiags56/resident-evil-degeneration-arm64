@@ -22,6 +22,7 @@ typedef enum {
 } REGUESTTHREADSLOTSTATE;
 
 typedef struct {
+    REGUESTTHREADARENA arena;
     REGUESTTHREADCONTEXT context;
     REGUESTTLSTHREAD tls;
     uint32_t thread_id;
