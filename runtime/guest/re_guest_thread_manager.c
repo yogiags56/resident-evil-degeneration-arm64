@@ -28,7 +28,7 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_init(
     REGUESTTHREADMANAGER *manager,REGUESTMEMORY *memory,
     const REGUESTPTHREADKEYREGISTRY *pthread_registry,
     const REGUESTTHREADARENA *arenas,size_t arena_count) {
-    if(!manager||!memory||!memory||!pthread_registry||!pthread_registry->active||
+    if(!manager||!memory||!pthread_registry||!pthread_registry->active||
        !arenas||!arena_count||arena_count>RE_GUEST_THREAD_MANAGER_MAX_THREADS)
         return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
     memset(manager,0,sizeof(*manager));
