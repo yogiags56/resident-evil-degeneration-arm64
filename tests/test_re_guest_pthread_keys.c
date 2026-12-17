@@ -25,6 +25,19 @@ static int test_destructor_invoke(uint32_t address,uint32_t value,void *user_dat
     return 0;
 }
 
+
+typedef struct {
+    uint32_t calls;
+} DESTRUCTORFAILSTATE;
+
+static int test_destructor_fail_once(uint32_t address,uint32_t value,void *user_data) {
+    DESTRUCTORFAILSTATE *state=(DESTRUCTORFAILSTATE *)user_data;
+    assert(address!=0u);
+    assert(value!=0u);
+    state->calls++;
+    return state->calls==1u?-1:0;
+}
+
 int main(void) {
     REGUESTPTHREADKEYREGISTRY registry={0};
     REGUESTPTHREADKEYTHREAD a={0},b={0};
@@ -133,7 +146,19 @@ int main(void) {
             test_destructor_invoke,&state)==RE_GUEST_PTHREAD_KEYS_E_ARGUMENT);
         assert(re_guest_pthread_keys_run_destructor_iterations(&registry,&a,1u,
             NULL,&state)==RE_GUEST_PTHREAD_KEYS_E_ARGUMENT);
-        re_guest_pthread_keys_thread_clear(&a);
+    }
+    /* A callback failure must not skip later callbacks in the captured pass. */
+    {
+        DESTRUCTORFAILSTATE state={0u};
+        assert(re_guest_pthread_setspecific(&registry,&a,key,0x69000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_setspecific(&registry,&a,extra_key,0x6a000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_keys_run_destructor_iterations(&registry,&a,1u,
+            test_destructor_fail_once,&state)==RE_GUEST_PTHREAD_KEYS_E_CALLBACK);
+        assert(state.calls==2u);
+        assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
+        assert(re_guest_pthread_getspecific(&registry,&a,extra_key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
+    }
+    re_guest_pthread_keys_thread_clear(&a);
     }
     /* Thread teardown discards values even for keys without destructors. */
     re_guest_pthread_keys_thread_clear(&a);
