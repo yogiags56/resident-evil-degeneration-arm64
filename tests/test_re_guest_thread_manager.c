@@ -10,7 +10,7 @@ static int no_destructor(uint32_t address,uint32_t value,void *user_data) {
 }
 
 int main(void) {
-    REGUESTMEM memory={0};
+    REGUESTMEMORY memory={0};
     REGUESTPTHREADKEYREGISTRY registry={0};
     REGUESTTHREADARENA arenas_cfg[2]={
         {arenas[0],sizeof(arenas[0]),0x70000000u},
@@ -19,8 +19,7 @@ int main(void) {
     REGUESTTHREADMANAGER manager={0};
     REGUESTTHREADCONTEXT *context=NULL;
     uint32_t first=0u,second=0u,exit_value=0u;
-    uint8_t memory_bytes[256]={0};
-    memory.bytes=memory_bytes;memory.size=sizeof(memory_bytes);memory.guest_base=0x1000u;
+    re_guest_memory_init(&memory);
     re_guest_pthread_keys_registry_init(&registry);
     assert(re_guest_thread_manager_init(&manager,&memory,&registry,arenas_cfg,2u)==RE_GUEST_THREAD_MANAGER_OK);
     assert(re_guest_thread_manager_create(&manager,0x1001u,1,0x8000u,0,&first)==RE_GUEST_THREAD_MANAGER_OK);
