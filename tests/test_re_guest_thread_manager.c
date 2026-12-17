@@ -38,6 +38,12 @@ int main(void) {
     assert(first>second);
     assert(re_guest_thread_manager_exit(&manager,first,0u,4u,no_destructor,NULL)==RE_GUEST_THREAD_MANAGER_OK);
     assert(re_guest_thread_manager_join(&manager,first,&exit_value)==RE_GUEST_THREAD_MANAGER_OK);
+    assert(exit_value==0u);
+    /* The joined slot must retain its configured arena and be reusable. */
+    assert(re_guest_thread_manager_create(&manager,0x4000u,0,0xb000u,0,&first)==RE_GUEST_THREAD_MANAGER_OK);
+    assert(re_guest_thread_manager_exit(&manager,first,0x9u,4u,no_destructor,NULL)==RE_GUEST_THREAD_MANAGER_OK);
+    assert(re_guest_thread_manager_join(&manager,first,&exit_value)==RE_GUEST_THREAD_MANAGER_OK);
+    assert(exit_value==0x9u);
     puts("Guest thread manager lifecycle tests: PASS");
     return 0;
 }
