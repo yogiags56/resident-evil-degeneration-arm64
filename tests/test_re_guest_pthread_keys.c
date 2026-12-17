@@ -86,7 +86,7 @@ int main(void) {
     assert(re_guest_pthread_key_get_destructor(&registry,key,&destructor)==RE_GUEST_PTHREAD_KEYS_E_KEY);
 
     /* Deleted-key slots are reclaimed without leaking stale values to new keys. */
-    assert(re_guest_pthread_key_create(&registry,0u,&key)==RE_GUEST_PTHREAD_KEYS_OK);
+    assert(re_guest_pthread_key_create(&registry,0x1001u,&key)==RE_GUEST_PTHREAD_KEYS_OK);
     assert(key!=key2);
     assert(re_guest_pthread_setspecific(&registry,&a,key,0x65000000u)==RE_GUEST_PTHREAD_KEYS_OK);
     assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x65000000u);
