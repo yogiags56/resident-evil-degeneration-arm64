@@ -51,6 +51,11 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_init(
             uint64_t curr_end=curr_start+(uint64_t)arenas[i].host_capacity;
             uintptr_t prev_host=(uintptr_t)arenas[j].host_arena;
             uintptr_t curr_host=(uintptr_t)arenas[i].host_arena;
+            if(arenas[j].host_capacity>UINTPTR_MAX-prev_host||
+               arenas[i].host_capacity>UINTPTR_MAX-curr_host) {
+                memset(manager,0,sizeof(*manager));
+                return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
+            }
             if((curr_start<prev_end&&prev_start<curr_end)||
                (curr_host<prev_host+arenas[j].host_capacity&&
                 prev_host<curr_host+arenas[i].host_capacity)) {
@@ -88,6 +93,9 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_create(
     id=manager->next_thread_id;
     if(!id)return RE_GUEST_THREAD_MANAGER_E_CAPACITY;
     memset(slot,0,sizeof(*slot));
+    slot->arena.host_arena=arena;
+    slot->arena.host_capacity=capacity;
+    slot->arena.guest_base=guest_base;
     if(re_guest_tls_thread_init(&slot->tls,guest_base,arena,capacity)!=
        RE_GUEST_TLS_THREAD_OK) {
         slot->arena.host_arena=arena;
