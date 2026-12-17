@@ -19,7 +19,7 @@ The runner snapshots one complete pass before invoking callbacks. Values are cle
 - Invalid pointers, a zero pass limit, or a missing bridge return `RE_GUEST_PTHREAD_KEYS_E_ARGUMENT`.
 - An inactive registry returns `RE_GUEST_PTHREAD_KEYS_E_STATE`.
 - A nonzero bridge result returns `RE_GUEST_PTHREAD_KEYS_E_CALLBACK`.
-- A callback failure stops the runner immediately. Values already snapshotted for that pass have been consumed; remaining callbacks in that snapshot are not invoked. The thread teardown owner must treat this as a failed guest teardown and must not silently report normal thread completion.
+- If a callback fails, the runner records the failure but still invokes the remaining callbacks in the already captured pass. It then returns `RE_GUEST_PTHREAD_KEYS_E_CALLBACK` and does not begin another pass. Values already snapshotted for that pass have been consumed; this layer does not attempt to roll them back. The thread teardown owner must treat this as a failed guest teardown and must not silently report normal thread completion.
 - The runner returns the number of callbacks invoked on success.
 
 ## Validation
