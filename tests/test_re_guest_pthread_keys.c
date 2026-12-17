@@ -108,6 +108,8 @@ int main(void) {
     {
         REGUESTPTHREADDESTRUCTORCALL calls[1];
         uint32_t extra_key=0u;
+        /* Free one slot after the preceding full-registry capacity test. */
+        assert(re_guest_pthread_key_delete(&registry,key2)==RE_GUEST_PTHREAD_KEYS_OK);
         assert(re_guest_pthread_key_create(&registry,0x2001u,&extra_key)==RE_GUEST_PTHREAD_KEYS_OK);
         assert(re_guest_pthread_setspecific(&registry,&a,key,0x66000000u)==RE_GUEST_PTHREAD_KEYS_OK);
         assert(re_guest_pthread_setspecific(&registry,&a,extra_key,0x67000000u)==RE_GUEST_PTHREAD_KEYS_OK);
