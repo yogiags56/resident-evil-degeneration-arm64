@@ -160,6 +160,30 @@ int re_guest_pthread_keys_collect_destructor_pass(
     return (int)count;
 }
 
+
+int re_guest_pthread_keys_run_destructor_iterations(
+    const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
+    uint32_t max_passes,REGUESTPTHREADDESTRUCTORINVOKE invoke,void *user_data) {
+    REGUESTPTHREADDESTRUCTORCALL calls[RE_GUEST_PTHREAD_KEY_VALUES_MAX];
+    int total=0;
+    if(!registry||!thread||!invoke||!max_passes)
+        return RE_GUEST_PTHREAD_KEYS_E_ARGUMENT;
+    if(!registry->active)return RE_GUEST_PTHREAD_KEYS_E_STATE;
+    for(uint32_t pass=0u;pass<max_passes;pass++) {
+        int count=re_guest_pthread_keys_collect_destructor_pass(
+            registry,thread,calls,RE_GUEST_PTHREAD_KEY_VALUES_MAX);
+        if(count<0)return count;
+        if(!count)break;
+        for(int i=0;i<count;i++) {
+            if(invoke(calls[i].destructor_guest_address,
+                      calls[i].guest_value,user_data)!=0)
+                return RE_GUEST_PTHREAD_KEYS_E_CALLBACK;
+            if(total<INT32_MAX)total++;
+        }
+    }
+    return total;
+}
+
 int re_guest_pthread_keys_take_destructor(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     uint32_t *key_id_out,uint32_t *destructor_guest_address_out,
