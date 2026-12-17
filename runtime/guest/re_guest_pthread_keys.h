@@ -14,7 +14,8 @@ typedef enum {
     RE_GUEST_PTHREAD_KEYS_E_ARGUMENT=-960,
     RE_GUEST_PTHREAD_KEYS_E_CAPACITY=-961,
     RE_GUEST_PTHREAD_KEYS_E_KEY=-962,
-    RE_GUEST_PTHREAD_KEYS_E_STATE=-963
+    RE_GUEST_PTHREAD_KEYS_E_STATE=-963,
+    RE_GUEST_PTHREAD_KEYS_E_CALLBACK=-964
 } REGUESTPTHREADKEYSStatus;
 
 typedef struct {
@@ -37,6 +38,10 @@ typedef struct {
     uint32_t destructor_guest_address;
     uint32_t guest_value;
 } REGUESTPTHREADDESTRUCTORCALL;
+
+typedef int (*REGUESTPTHREADDESTRUCTORINVOKE)(
+    uint32_t destructor_guest_address,uint32_t guest_value,void *user_data);
+
 
 typedef struct {
     REGUESTPTHREADKEYDEF entries[RE_GUEST_PTHREAD_KEYS_MAX];
@@ -74,6 +79,13 @@ REGUESTPTHREADKEYSStatus re_guest_pthread_key_get_destructor(
 int re_guest_pthread_keys_collect_destructor_pass(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     REGUESTPTHREADDESTRUCTORCALL *calls,size_t call_capacity);
+/* Run bounded destructor passes. The caller supplies the ABI-derived
+ * iteration limit and a bridge that invokes guest callbacks. Returns the
+ * callback count or a negative REGUESTPTHREADKEYSStatus.
+ */
+int re_guest_pthread_keys_run_destructor_iterations(
+    const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
+    uint32_t max_passes,REGUESTPTHREADDESTRUCTORINVOKE invoke,void *user_data);
 int re_guest_pthread_keys_take_destructor(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     uint32_t *key_id_out,uint32_t *destructor_guest_address_out,
