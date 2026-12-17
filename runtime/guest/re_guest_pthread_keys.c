@@ -124,6 +124,34 @@ REGUESTPTHREADKEYSStatus re_guest_pthread_key_get_destructor(
     return RE_GUEST_PTHREAD_KEYS_OK;
 }
 
+
+int re_guest_pthread_keys_collect_destructor_pass(
+    const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
+    REGUESTPTHREADDESTRUCTORCALL *calls,size_t call_capacity) {
+    size_t count=0u;
+    if(!registry||!thread||(!calls&&call_capacity))
+        return RE_GUEST_PTHREAD_KEYS_E_ARGUMENT;
+    if(!registry->active)return RE_GUEST_PTHREAD_KEYS_E_STATE;
+    for(size_t i=0u;i<RE_GUEST_PTHREAD_KEY_VALUES_MAX;i++) {
+        REGUESTPTHREADKEYVALUE *value=&thread->values[i];
+        const REGUESTPTHREADKEYDEF *definition;
+        if(!value->key_id||!value->value)continue;
+        definition=find_key(registry,value->key_id);
+        if(!definition) {
+            memset(value,0,sizeof(*value));
+            continue;
+        }
+        if(!definition->destructor_guest_address)continue;
+        if(count>=call_capacity)return RE_GUEST_PTHREAD_KEYS_E_CAPACITY;
+        calls[count].key_id=value->key_id;
+        calls[count].destructor_guest_address=definition->destructor_guest_address;
+        calls[count].guest_value=value->value;
+        count++;
+        memset(value,0,sizeof(*value));
+    }
+    return (int)count;
+}
+
 int re_guest_pthread_keys_take_destructor(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     uint32_t *key_id_out,uint32_t *destructor_guest_address_out,
