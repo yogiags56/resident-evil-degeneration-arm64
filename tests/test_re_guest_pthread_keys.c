@@ -32,10 +32,22 @@ int main(void) {
     assert(re_guest_pthread_getspecific(&registry,&b,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
     assert(re_guest_pthread_keys_take_destructor(&registry,&b,&taken_key,&taken_destructor,&taken_value)==0);
 
-    /* Setting a value again after a destructor models POSIX destructor iteration. */
-    assert(re_guest_pthread_setspecific(&registry,&b,key,0x62000004u)==RE_GUEST_PTHREAD_KEYS_OK);
-    assert(re_guest_pthread_keys_take_destructor(&registry,&b,&taken_key,&taken_destructor,&taken_value)==1);
-    assert(taken_value==0x62000004u);
+    /* A destructor pass snapshots all callbacks before any guest callback runs. */
+    {
+        REGUESTPTHREADDESTRUCTORCALL calls[RE_GUEST_PTHREAD_KEY_VALUES_MAX];
+        int count=0;
+        assert(re_guest_pthread_setspecific(&registry,&b,key,0x62000004u)==RE_GUEST_PTHREAD_KEYS_OK);
+        count=re_guest_pthread_keys_collect_destructor_pass(&registry,&b,calls,
+            RE_GUEST_PTHREAD_KEY_VALUES_MAX);
+        assert(count==1);
+        assert(calls[0].key_id==key && calls[0].destructor_guest_address==0x1001u);
+        assert(calls[0].guest_value==0x62000004u);
+        /* Model a guest destructor repopulating the same key. It is deferred. */
+        assert(re_guest_pthread_setspecific(&registry,&b,key,0x62000008u)==RE_GUEST_PTHREAD_KEYS_OK);
+        count=re_guest_pthread_keys_collect_destructor_pass(&registry,&b,calls,
+            RE_GUEST_PTHREAD_KEY_VALUES_MAX);
+        assert(count==1 && calls[0].guest_value==0x62000008u);
+    }
 
     assert(re_guest_pthread_key_create(&registry,0u,&key2)==RE_GUEST_PTHREAD_KEYS_OK);
     assert(re_guest_pthread_setspecific(&registry,&a,key2,0x63000000u)==RE_GUEST_PTHREAD_KEYS_OK);
