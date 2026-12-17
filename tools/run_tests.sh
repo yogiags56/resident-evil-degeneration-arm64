@@ -18,7 +18,7 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_cpu_bus_adapter.c \
   -o build/host-tests/test_re_guest_cpu
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_thread_context.c \
-  runtime/guest/re_guest_thread_context.c runtime/guest/re_guest_pthread_keys.c \\
+  runtime/guest/re_guest_thread_context.c runtime/guest/re_guest_pthread_keys.c \
   runtime/guest/re_guest_cpu.c \
   runtime/guest/re_guest_tls_modules.c runtime/guest/re_guest_tls.c \
   runtime/guest/re_guest_memory.c runtime/guest/re_guest_memory_bus.c \
