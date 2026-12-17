@@ -79,7 +79,14 @@ int main(void) {
     assert(re_guest_thread_context_save(&a,NULL,0u,0)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
     assert(re_guest_thread_context_save(&a,&live,0u,2)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
     assert(re_guest_thread_context_restore(&a,NULL,&tp,&tp_valid)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
-    a.active=0u;
+    a.pthread_keys.values[0].key_id=7u;
+    a.pthread_keys.values[0].value=0x65000000u;
+    assert(re_guest_thread_context_set_tp(&a,0x65000008u)==RE_GUEST_THREAD_CONTEXT_OK);
+    assert(re_guest_thread_context_destroy(&a)==RE_GUEST_THREAD_CONTEXT_OK);
+    assert(a.active==0u && a.guest_thread_pointer_valid==0u && a.guest_thread_pointer==0u);
+    assert(a.pthread_keys.values[0].key_id==0u && a.pthread_keys.values[0].value==0u);
+    assert(re_guest_thread_context_destroy(&a)==RE_GUEST_THREAD_CONTEXT_E_STATE);
+    assert(re_guest_thread_context_destroy(NULL)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
     assert(re_guest_thread_context_save(&a,&live,0u,0)==RE_GUEST_THREAD_CONTEXT_E_STATE);
     assert(re_guest_thread_context_restore(&a,&restored,&tp,&tp_valid)==RE_GUEST_THREAD_CONTEXT_E_STATE);
     assert(re_guest_thread_context_get_tp(NULL,&tp)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
