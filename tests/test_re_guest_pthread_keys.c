@@ -42,7 +42,7 @@ int main(void) {
     REGUESTPTHREADKEYREGISTRY registry={0};
     REGUESTPTHREADKEYTHREAD a={0},b={0};
     uint32_t key=0u,key2=0u,value=0u,destructor=0u;
-    uint32_t taken_key=0u,taken_destructor=0u,taken_value=0u;
+    uint32_t taken_key=0u,taken_destructor=0u,taken_value=0u,extra_key=0u;
     re_guest_pthread_keys_registry_init(&registry);
     re_guest_pthread_keys_thread_init(&a);
     re_guest_pthread_keys_thread_init(&b);
@@ -120,7 +120,6 @@ int main(void) {
     /* Capacity failure must not partially consume a destructor pass. */
     {
         REGUESTPTHREADDESTRUCTORCALL calls[1];
-        uint32_t extra_key=0u;
         /* Free one slot after the preceding full-registry capacity test. */
         assert(re_guest_pthread_key_delete(&registry,key2)==RE_GUEST_PTHREAD_KEYS_OK);
         assert(re_guest_pthread_key_create(&registry,0x2001u,&extra_key)==RE_GUEST_PTHREAD_KEYS_OK);
@@ -157,8 +156,6 @@ int main(void) {
         assert(state.calls==2u);
         assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
         assert(re_guest_pthread_getspecific(&registry,&a,extra_key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
-    }
-    re_guest_pthread_keys_thread_clear(&a);
     }
     /* Thread teardown discards values even for keys without destructors. */
     re_guest_pthread_keys_thread_clear(&a);
