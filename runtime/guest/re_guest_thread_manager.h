@@ -32,7 +32,7 @@ typedef struct {
 
 typedef struct {
     REGUESTTHREADSLOT slots[RE_GUEST_THREAD_MANAGER_MAX_THREADS];
-    REGUESTMEM *memory;
+    REGUESTMEMORY *memory;
     const REGUESTPTHREADKEYREGISTRY *pthread_registry;
     uint32_t next_thread_id;
     uint8_t active;
@@ -49,7 +49,7 @@ typedef enum {
 } REGUESTTHREADMANAGERStatus;
 
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_init(
-    REGUESTTHREADMANAGER *manager,REGUESTMEM *memory,
+    REGUESTTHREADMANAGER *manager,REGUESTMEMORY *memory,
     const REGUESTPTHREADKEYREGISTRY *pthread_registry,
     const REGUESTTHREADARENA *arenas,size_t arena_count);
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_create(
