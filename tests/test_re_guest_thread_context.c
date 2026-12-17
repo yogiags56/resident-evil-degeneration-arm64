@@ -4,6 +4,26 @@
 #include <stdio.h>
 #include <string.h>
 
+typedef struct {
+    const REGUESTPTHREADKEYREGISTRY *registry;
+    REGUESTPTHREADKEYTHREAD *thread;
+    uint32_t key;
+    uint32_t repopulate_count;
+    uint32_t calls;
+} DESTRUCTORTESTSTATE;
+
+static int test_destructor_invoke(uint32_t address,uint32_t value,void *user_data) {
+    DESTRUCTORTESTSTATE *state=(DESTRUCTORTESTSTATE *)user_data;
+    assert(address==0x1001u && value!=0u);
+    state->calls++;
+    if(state->repopulate_count) {
+        state->repopulate_count--;
+        return re_guest_pthread_setspecific(state->registry,state->thread,
+            state->key,value+4u)==RE_GUEST_PTHREAD_KEYS_OK?0:-1;
+    }
+    return 0;
+}
+
 int main(void) {
     REGUESTTHREADCONTEXT a={0},b={0};
     REGUESTCPU live={0},restored={0};
@@ -87,6 +107,31 @@ int main(void) {
     assert(a.pthread_keys.values[0].key_id==0u && a.pthread_keys.values[0].value==0u);
     assert(re_guest_thread_context_destroy(&a)==RE_GUEST_THREAD_CONTEXT_E_STATE);
     assert(re_guest_thread_context_destroy(NULL)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
+    /* Full exit path invokes guest destructors before context finalization. */
+    {
+        REGUESTPTHREADKEYREGISTRY registry={0};
+        REGUESTTHREADCONTEXT exiting={0};
+        DESTRUCTORTESTSTATE state;
+        uint32_t key=0u;
+        re_guest_pthread_keys_registry_init(&registry);
+        assert(re_guest_thread_context_init(&exiting,0x3000u,0)==RE_GUEST_THREAD_CONTEXT_OK);
+        assert(re_guest_pthread_key_create(&registry,0x1001u,&key)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_setspecific(&registry,&exiting.pthread_keys,key,0x6b000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        state.registry=&registry;
+        state.thread=&exiting.pthread_keys;
+        state.key=key;
+        state.repopulate_count=0u;
+        state.calls=0u;
+        assert(re_guest_thread_context_exit(&exiting,&registry,0x55u,4u,
+            test_destructor_invoke,&state)==RE_GUEST_THREAD_CONTEXT_OK);
+        assert(state.calls==1u);
+        assert(exiting.lifecycle_state==RE_GUEST_THREAD_LIFECYCLE_TERMINATED);
+        assert(exiting.active==0u && exiting.exit_value==0x55u);
+        assert(exiting.pthread_keys.values[0].key_id==0u);
+        assert(re_guest_thread_context_exit(&exiting,&registry,0u,4u,
+            test_destructor_invoke,&state)==RE_GUEST_THREAD_CONTEXT_E_STATE);
+    }
+
     assert(re_guest_thread_context_save(&a,&live,0u,0)==RE_GUEST_THREAD_CONTEXT_E_STATE);
     assert(re_guest_thread_context_restore(&a,&restored,&tp,&tp_valid)==RE_GUEST_THREAD_CONTEXT_E_STATE);
     assert(re_guest_thread_context_get_tp(NULL,&tp)==RE_GUEST_THREAD_CONTEXT_E_ARGUMENT);
