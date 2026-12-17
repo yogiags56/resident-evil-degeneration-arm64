@@ -1,6 +1,7 @@
 #ifndef RE_GUEST_PTHREAD_KEYS_H
 #define RE_GUEST_PTHREAD_KEYS_H
 #include <stdint.h>
+#include <stddef.h>
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -30,6 +31,12 @@ typedef struct {
     uint32_t destructor_guest_address;
     uint8_t active;
 } REGUESTPTHREADKEYDEF;
+
+typedef struct {
+    uint32_t key_id;
+    uint32_t destructor_guest_address;
+    uint32_t guest_value;
+} REGUESTPTHREADDESTRUCTORCALL;
 
 typedef struct {
     REGUESTPTHREADKEYDEF entries[RE_GUEST_PTHREAD_KEYS_MAX];
