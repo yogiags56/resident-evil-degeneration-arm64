@@ -60,6 +60,13 @@ REGUESTPTHREADKEYSStatus re_guest_pthread_key_get_destructor(
  * its callback and value. The runtime must invoke the guest callback itself.
  * Returns 1 when a callback is ready, 0 when none remain, or a negative status.
  */
+/* Snapshot one destructor pass. Values are cleared before callbacks run,
+ * so values re-established by a callback are deferred to the next pass.
+ * Returns a negative status on error, otherwise the number of callbacks.
+ */
+int re_guest_pthread_keys_collect_destructor_pass(
+    const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
+    REGUESTPTHREADDESTRUCTORCALL *calls,size_t call_capacity);
 int re_guest_pthread_keys_take_destructor(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     uint32_t *key_id_out,uint32_t *destructor_guest_address_out,
