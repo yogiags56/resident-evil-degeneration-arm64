@@ -116,6 +116,8 @@ int main(void) {
         assert(re_guest_pthread_keys_collect_destructor_pass(&registry,&a,calls,1u)==RE_GUEST_PTHREAD_KEYS_E_CAPACITY);
         assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x66000000u);
         assert(re_guest_pthread_getspecific(&registry,&a,extra_key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x67000000u);
+        /* Keep the later bridge test focused on its expected destructor. */
+        assert(re_guest_pthread_setspecific(&registry,&a,extra_key,0u)==RE_GUEST_PTHREAD_KEYS_OK);
     }
     /* Bounded destructor iterations execute through an injected guest-call bridge. */
     {
