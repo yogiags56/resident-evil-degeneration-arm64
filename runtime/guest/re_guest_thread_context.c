@@ -11,6 +11,17 @@ REGUESTTHREADCONTEXTStatus re_guest_thread_context_init(
     return RE_GUEST_THREAD_CONTEXT_OK;
 }
 
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_destroy(
+    REGUESTTHREADCONTEXT *context) {
+    if(!context)return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
+    if(!context->active)return RE_GUEST_THREAD_CONTEXT_E_STATE;
+    re_guest_pthread_keys_thread_clear(&context->pthread_keys);
+    context->guest_thread_pointer=0u;
+    context->guest_thread_pointer_valid=0u;
+    context->active=0u;
+    return RE_GUEST_THREAD_CONTEXT_OK;
+}
+
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_set_tp(
     REGUESTTHREADCONTEXT *context,uint32_t guest_tp) {
     if(!context)return RE_GUEST_THREAD_CONTEXT_E_ARGUMENT;
