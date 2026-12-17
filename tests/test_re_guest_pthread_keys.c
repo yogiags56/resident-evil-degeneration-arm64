@@ -3,6 +3,28 @@
 #include <stdint.h>
 #include <stdio.h>
 
+
+typedef struct {
+    const REGUESTPTHREADKEYREGISTRY *registry;
+    REGUESTPTHREADKEYTHREAD *thread;
+    uint32_t key;
+    uint32_t repopulate_count;
+    uint32_t calls;
+} DESTRUCTORTESTSTATE;
+
+static int test_destructor_invoke(uint32_t address,uint32_t value,void *user_data) {
+    DESTRUCTORTESTSTATE *state=(DESTRUCTORTESTSTATE *)user_data;
+    assert(address==0x1001u);
+    assert(value!=0u);
+    state->calls++;
+    if(state->repopulate_count) {
+        state->repopulate_count--;
+        return re_guest_pthread_setspecific(state->registry,state->thread,
+                                             state->key,value+4u)==RE_GUEST_PTHREAD_KEYS_OK?0:-1;
+    }
+    return 0;
+}
+
 int main(void) {
     REGUESTPTHREADKEYREGISTRY registry={0};
     REGUESTPTHREADKEYTHREAD a={0},b={0};
@@ -92,6 +114,22 @@ int main(void) {
         assert(re_guest_pthread_keys_collect_destructor_pass(&registry,&a,calls,1u)==RE_GUEST_PTHREAD_KEYS_E_CAPACITY);
         assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x66000000u);
         assert(re_guest_pthread_getspecific(&registry,&a,extra_key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x67000000u);
+    }
+    /* Bounded destructor iterations execute through an injected guest-call bridge. */
+    {
+        DESTRUCTORTESTSTATE state={&registry,&a,key,2u,0u};
+        int total=0;
+        assert(re_guest_pthread_setspecific(&registry,&a,key,0x68000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        total=re_guest_pthread_keys_run_destructor_iterations(&registry,&a,4u,
+            test_destructor_invoke,&state);
+        assert(total==3 && state.calls==3u);
+        assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
+        assert(re_guest_pthread_setspecific(&registry,&a,key,0x68000010u)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_keys_run_destructor_iterations(&registry,&a,0u,
+            test_destructor_invoke,&state)==RE_GUEST_PTHREAD_KEYS_E_ARGUMENT);
+        assert(re_guest_pthread_keys_run_destructor_iterations(&registry,&a,1u,
+            NULL,&state)==RE_GUEST_PTHREAD_KEYS_E_ARGUMENT);
+        re_guest_pthread_keys_thread_clear(&a);
     }
     /* Thread teardown discards values even for keys without destructors. */
     re_guest_pthread_keys_thread_clear(&a);
