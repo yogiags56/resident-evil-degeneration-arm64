@@ -82,6 +82,17 @@ int main(void) {
         uint32_t extra=0u;
         assert(re_guest_pthread_key_create(&registry,0u,&extra)==RE_GUEST_PTHREAD_KEYS_E_CAPACITY);
     }
+    /* Capacity failure must not partially consume a destructor pass. */
+    {
+        REGUESTPTHREADDESTRUCTORCALL calls[1];
+        uint32_t extra_key=0u;
+        assert(re_guest_pthread_key_create(&registry,0x2001u,&extra_key)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_setspecific(&registry,&a,key,0x66000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_setspecific(&registry,&a,extra_key,0x67000000u)==RE_GUEST_PTHREAD_KEYS_OK);
+        assert(re_guest_pthread_keys_collect_destructor_pass(&registry,&a,calls,1u)==RE_GUEST_PTHREAD_KEYS_E_CAPACITY);
+        assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x66000000u);
+        assert(re_guest_pthread_getspecific(&registry,&a,extra_key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0x67000000u);
+    }
     /* Thread teardown discards values even for keys without destructors. */
     re_guest_pthread_keys_thread_clear(&a);
     assert(re_guest_pthread_getspecific(&registry,&a,key2,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
