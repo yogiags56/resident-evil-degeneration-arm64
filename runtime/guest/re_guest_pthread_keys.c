@@ -128,10 +128,19 @@ REGUESTPTHREADKEYSStatus re_guest_pthread_key_get_destructor(
 int re_guest_pthread_keys_collect_destructor_pass(
     const REGUESTPTHREADKEYREGISTRY *registry,REGUESTPTHREADKEYTHREAD *thread,
     REGUESTPTHREADDESTRUCTORCALL *calls,size_t call_capacity) {
-    size_t count=0u;
-    if(!registry||!thread||(!calls&&call_capacity))
-        return RE_GUEST_PTHREAD_KEYS_E_ARGUMENT;
+    size_t required=0u,count=0u;
+    if(!registry||!thread)return RE_GUEST_PTHREAD_KEYS_E_ARGUMENT;
     if(!registry->active)return RE_GUEST_PTHREAD_KEYS_E_STATE;
+    /* Preflight capacity first: failure must not partially consume values. */
+    for(size_t i=0u;i<RE_GUEST_PTHREAD_KEY_VALUES_MAX;i++) {
+        const REGUESTPTHREADKEYVALUE *value=&thread->values[i];
+        const REGUESTPTHREADKEYDEF *definition;
+        if(!value->key_id||!value->value)continue;
+        definition=find_key(registry,value->key_id);
+        if(definition&&definition->destructor_guest_address)required++;
+    }
+    if(required>call_capacity|| (required&&!calls))
+        return RE_GUEST_PTHREAD_KEYS_E_CAPACITY;
     for(size_t i=0u;i<RE_GUEST_PTHREAD_KEY_VALUES_MAX;i++) {
         REGUESTPTHREADKEYVALUE *value=&thread->values[i];
         const REGUESTPTHREADKEYDEF *definition;
@@ -142,7 +151,6 @@ int re_guest_pthread_keys_collect_destructor_pass(
             continue;
         }
         if(!definition->destructor_guest_address)continue;
-        if(count>=call_capacity)return RE_GUEST_PTHREAD_KEYS_E_CAPACITY;
         calls[count].key_id=value->key_id;
         calls[count].destructor_guest_address=definition->destructor_guest_address;
         calls[count].guest_value=value->value;
