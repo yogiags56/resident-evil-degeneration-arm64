@@ -137,7 +137,7 @@ int main(void) {
     }
     /* Thread teardown discards values even for keys without destructors. */
     re_guest_pthread_keys_thread_clear(&a);
-    assert(re_guest_pthread_getspecific(&registry,&a,key2,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
+    assert(re_guest_pthread_getspecific(&registry,&a,key,&value)==RE_GUEST_PTHREAD_KEYS_OK && value==0u);
 
     puts("Guest pthread key registry and per-thread value tests: PASS");
     return 0;
