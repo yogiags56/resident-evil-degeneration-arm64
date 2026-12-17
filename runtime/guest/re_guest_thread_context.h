@@ -26,6 +26,9 @@ typedef enum {
     RE_GUEST_THREAD_CONTEXT_E_TLS_MODULE=-943
 } REGUESTTHREADCONTEXTStatus;
 
+/* Finalize a guest context and discard its per-thread pthread key values. */
+REGUESTTHREADCONTEXTStatus re_guest_thread_context_destroy(
+    REGUESTTHREADCONTEXT *context);
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_init(
     REGUESTTHREADCONTEXT *context,uint32_t entry,int thumb);
 REGUESTTHREADCONTEXTStatus re_guest_thread_context_set_tp(
