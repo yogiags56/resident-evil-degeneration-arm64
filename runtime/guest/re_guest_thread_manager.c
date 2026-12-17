@@ -16,7 +16,11 @@ static REGUESTTHREADMANAGERStatus release_slot(REGUESTTHREADMANAGER *manager,
         return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
     if(slot->tls.active&&re_guest_tls_thread_destroy(&slot->tls,manager->memory)!=
        RE_GUEST_TLS_THREAD_OK)return RE_GUEST_THREAD_MANAGER_E_TLS;
-    memset(slot,0,sizeof(*slot));
+    {
+        REGUESTTHREADARENA arena=slot->arena;
+        memset(slot,0,sizeof(*slot));
+        slot->arena=arena;
+    }
     return RE_GUEST_THREAD_MANAGER_OK;
 }
 
@@ -32,9 +36,29 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_init(
     manager->pthread_registry=pthread_registry;
     manager->next_thread_id=1u;
     for(size_t i=0u;i<arena_count;i++) {
-        manager->slots[i].tls.host_arena=(uint8_t *)arenas[i].host_arena;
-        manager->slots[i].tls.host_capacity=arenas[i].host_capacity;
-        manager->slots[i].tls.guest_base=arenas[i].guest_base;
+        if(!arenas[i].host_arena||!arenas[i].host_capacity||
+           ((uintptr_t)arenas[i].host_arena%RE_GUEST_TLS_THREAD_ARENA_ALIGNMENT)!=0u||
+           (arenas[i].guest_base%RE_GUEST_TLS_THREAD_ARENA_ALIGNMENT)!=0u||
+           (uint64_t)arenas[i].host_capacity>
+             (0x100000000ULL-(uint64_t)arenas[i].guest_base)) {
+            memset(manager,0,sizeof(*manager));
+            return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
+        }
+        for(size_t j=0u;j<i;j++) {
+            uint64_t prev_start=arenas[j].guest_base;
+            uint64_t prev_end=prev_start+(uint64_t)arenas[j].host_capacity;
+            uint64_t curr_start=arenas[i].guest_base;
+            uint64_t curr_end=curr_start+(uint64_t)arenas[i].host_capacity;
+            uintptr_t prev_host=(uintptr_t)arenas[j].host_arena;
+            uintptr_t curr_host=(uintptr_t)arenas[i].host_arena;
+            if((curr_start<prev_end&&prev_start<curr_end)||
+               (curr_host<prev_host+arenas[j].host_capacity&&
+                prev_host<curr_host+arenas[i].host_capacity)) {
+                memset(manager,0,sizeof(*manager));
+                return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
+            }
+        }
+        manager->slots[i].arena=arenas[i];
     }
     manager->active=1u;
     return RE_GUEST_THREAD_MANAGER_OK;
@@ -53,30 +77,30 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_create(
     if(!manager->active)return RE_GUEST_THREAD_MANAGER_E_STATE;
     for(size_t i=0u;i<RE_GUEST_THREAD_MANAGER_MAX_THREADS;i++) {
         if(manager->slots[i].state==RE_GUEST_THREAD_SLOT_FREE&&
-           manager->slots[i].tls.host_arena&&manager->slots[i].tls.host_capacity) {
+           manager->slots[i].arena.host_arena&&manager->slots[i].arena.host_capacity) {
             slot=&manager->slots[i];break;
         }
     }
     if(!slot)return RE_GUEST_THREAD_MANAGER_E_CAPACITY;
-    arena=slot->tls.host_arena;
-    capacity=slot->tls.host_capacity;
-    guest_base=slot->tls.guest_base;
+    arena=(uint8_t *)slot->arena.host_arena;
+    capacity=slot->arena.host_capacity;
+    guest_base=slot->arena.guest_base;
     id=manager->next_thread_id;
     if(!id)return RE_GUEST_THREAD_MANAGER_E_CAPACITY;
     memset(slot,0,sizeof(*slot));
     if(re_guest_tls_thread_init(&slot->tls,guest_base,arena,capacity)!=
        RE_GUEST_TLS_THREAD_OK) {
-        slot->tls.host_arena=arena;
-        slot->tls.host_capacity=capacity;
-        slot->tls.guest_base=guest_base;
+        slot->arena.host_arena=arena;
+        slot->arena.host_capacity=capacity;
+        slot->arena.guest_base=guest_base;
         return RE_GUEST_THREAD_MANAGER_E_TLS;
     }
     if(re_guest_thread_context_init(&slot->context,entry,thumb)!=
        RE_GUEST_THREAD_CONTEXT_OK) {
         (void)re_guest_tls_thread_destroy(&slot->tls,manager->memory);
         memset(slot,0,sizeof(*slot));
-        slot->tls.host_arena=arena;slot->tls.host_capacity=capacity;
-        slot->tls.guest_base=guest_base;
+        slot->arena.host_arena=arena;slot->arena.host_capacity=capacity;
+        slot->arena.guest_base=guest_base;
         return RE_GUEST_THREAD_MANAGER_E_CONTEXT;
     }
     slot->context.cpu.r[13]=stack_top;
