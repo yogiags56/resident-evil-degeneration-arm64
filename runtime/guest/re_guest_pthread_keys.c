@@ -174,11 +174,18 @@ int re_guest_pthread_keys_run_destructor_iterations(
             registry,thread,calls,RE_GUEST_PTHREAD_KEY_VALUES_MAX);
         if(count<0)return count;
         if(!count)break;
-        for(int i=0;i<count;i++) {
-            if(invoke(calls[i].destructor_guest_address,
-                      calls[i].guest_value,user_data)!=0)
-                return RE_GUEST_PTHREAD_KEYS_E_CALLBACK;
-            if(total<INT32_MAX)total++;
+        {
+            int callback_failed=0;
+            for(int i=0;i<count;i++) {
+                /* Finish the captured pass even if one guest callback fails.
+                 * This prevents silently dropping later callbacks in the same pass.
+                 * Do not start another pass after any callback failure. */
+                if(invoke(calls[i].destructor_guest_address,
+                          calls[i].guest_value,user_data)!=0)
+                    callback_failed=1;
+                if(total<INT32_MAX)total++;
+            }
+            if(callback_failed)return RE_GUEST_PTHREAD_KEYS_E_CALLBACK;
         }
     }
     return total;
