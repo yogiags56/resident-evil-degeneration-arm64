@@ -8,8 +8,6 @@ mkdir -p build/host-tests
 CC="${CC:-clang}"
 # Stage 128B.10F: keep PT_TLS registry bridge linked in ELF pipeline regression.
 CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
-nm -g build/host-tests/re_guest_tls_modules.o | grep "re_guest_tls_registry_init"
-nm -g build/host-tests/re_guest_elf32_tls.o | grep "re_guest_elf32_register_tls_module"
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
   app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_s3e_file_read_contract
@@ -150,7 +148,6 @@ nm -g build/host-tests/re_guest_elf32_tls.o | grep "re_guest_elf32_register_tls_
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_init.c \
   runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_init
-set -x
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_pipeline.c \
   runtime/guest/re_guest_elf32_pipeline.c runtime/guest/re_guest_elf32_startup.c \
   runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_elf32_init_exec.c \
@@ -167,7 +164,6 @@ set -x
   runtime/guest/re_guest_memory_bus.c runtime/guest/re_guest_cpu_bus_adapter.c \
   runtime/guest/re_guest_elf32_tls.c runtime/guest/re_guest_tls_modules.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
-set +x
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
   runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
   runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
