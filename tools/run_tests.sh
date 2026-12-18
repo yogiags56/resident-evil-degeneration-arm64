@@ -78,8 +78,7 @@ clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c
   -o build/host-tests/test_re_guest_elf32_image
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_tls.c \
   build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
-  runtime/guest/re_guest_tls.c \
-"$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_identity.c \
+  -o build/host-tests/test_re_guest_elf32_tls
   runtime/guest/re_guest_elf32_identity.c runtime/guest/re_guest_elf32_dynamic.c \
   runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_elf32_identity
