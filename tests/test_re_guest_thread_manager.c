@@ -73,13 +73,21 @@ int main(void) {
         assert(re_guest_thread_manager_allocate_tls(&manager,second,&tls_registry,module_id,8u,&entry_b)==RE_GUEST_THREAD_MANAGER_OK);
         assert(entry_a&&entry_b&&entry_a->thread_pointer==0x70000008u&&entry_b->thread_pointer==0x70001008u);
         assert(entry_a->thread_pointer!=entry_b->thread_pointer);
+        /* A duplicate module allocation must fail without changing the DTV. */
+        entry_a=NULL;
+        assert(re_guest_thread_manager_allocate_tls(&manager,first,&tls_registry,module_id,8u,&entry_a)==RE_GUEST_THREAD_MANAGER_E_TLS);
+        assert(entry_a==NULL);
+        assert(re_guest_thread_manager_allocate_tls(&manager,0xffffffffu,&tls_registry,module_id,8u,&entry_a)==RE_GUEST_THREAD_MANAGER_E_ID);
+        assert(entry_a==NULL);
         assert(re_guest_thread_manager_get(&manager,first,&context)==RE_GUEST_THREAD_MANAGER_OK);
         assert(re_guest_thread_manager_get(&manager,second,&context_b)==RE_GUEST_THREAD_MANAGER_OK);
         assert(re_guest_thread_context_get_tp(context,&tp)==RE_GUEST_THREAD_CONTEXT_E_TP_UNSET);
         assert(re_guest_thread_manager_bind_tls_tp(&manager,first,module_id)==RE_GUEST_THREAD_MANAGER_OK);
-        assert(re_guest_thread_context_get_tp(context,&tp)==RE_GUEST_THREAD_CONTEXT_OK&&tp==entry_a->thread_pointer);
+        assert(re_guest_thread_context_get_tp(context,&tp)==RE_GUEST_THREAD_CONTEXT_OK&&tp==entry_b->thread_pointer-0x1000u);
         assert(re_guest_thread_manager_bind_tls_tp(&manager,first,module_id)==RE_GUEST_THREAD_MANAGER_E_STATE);
         assert(re_guest_thread_context_get_tp(context_b,&tp)==RE_GUEST_THREAD_CONTEXT_E_TP_UNSET);
+        assert(re_guest_thread_manager_bind_tls_tp(&manager,second,module_id)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_context_get_tp(context_b,&tp)==RE_GUEST_THREAD_CONTEXT_OK&&tp==entry_b->thread_pointer);
         assert(arenas[0][0]==tls_template[0]&&arenas[1][0]==tls_template[0]);
         assert(re_guest_thread_manager_exit(&manager,first,0u,4u,no_destructor,NULL)==RE_GUEST_THREAD_MANAGER_OK);
         assert(re_guest_thread_manager_join(&manager,first,&exit_value)==RE_GUEST_THREAD_MANAGER_OK);
