@@ -121,6 +121,46 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_create(
     return RE_GUEST_THREAD_MANAGER_OK;
 }
 
+
+REGUESTTHREADMANAGERStatus re_guest_thread_manager_allocate_tls(
+    REGUESTTHREADMANAGER *manager,uint32_t thread_id,
+    const REGUESTTLSREGISTRY *tls_registry,uint32_t module_id,
+    size_t thread_pointer_offset,const REGUESTTLSDTVENTRY **entry_out) {
+    REGUESTTHREADSLOT *slot;
+    const REGUESTTLSMODULE *module;
+    const REGUESTTLSDTVENTRY *entry=NULL;
+    REGUESTTLSTHREADStatus status;
+    if(entry_out)*entry_out=NULL;
+    if(!manager||!thread_id||!tls_registry||!module_id||!entry_out)
+        return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
+    if(!manager->active)return RE_GUEST_THREAD_MANAGER_E_STATE;
+    slot=find_slot(manager,thread_id);
+    if(!slot||slot->state==RE_GUEST_THREAD_SLOT_TERMINATED)
+        return RE_GUEST_THREAD_MANAGER_E_ID;
+    module=re_guest_tls_find_module(tls_registry,module_id);
+    if(!module)return RE_GUEST_THREAD_MANAGER_E_TLS;
+    /* Preflight every DTV bind invariant before mutating the TLS arena. */
+    if(slot->tls.block_count>=RE_GUEST_TLS_THREAD_MAX_BLOCKS||
+       slot->tls.dtv.count>=RE_GUEST_TLS_MAX_DTV_ENTRIES||
+       slot->tls.block_count!=slot->tls.dtv.count||
+       thread_pointer_offset>=module->memory_size||
+       (thread_pointer_offset&7u)!=0u||
+       (module->alignment==0u)||(module->alignment&(module->alignment-1u))!=0u||
+       module->alignment>RE_GUEST_TLS_MAX_ALIGNMENT)
+        return RE_GUEST_THREAD_MANAGER_E_TLS;
+    if(re_guest_tls_dtv_lookup(&slot->tls.dtv,module_id))
+        return RE_GUEST_THREAD_MANAGER_E_TLS;
+    status=re_guest_tls_thread_allocate(&slot->tls,tls_registry,manager->memory,
+        module_id,thread_pointer_offset,&entry);
+    if(status!=RE_GUEST_TLS_THREAD_OK)
+        return RE_GUEST_THREAD_MANAGER_E_TLS;
+    if(re_guest_thread_context_bind_tls(&slot->context,&slot->tls.dtv,module_id)!=
+       RE_GUEST_THREAD_CONTEXT_OK)
+        return RE_GUEST_THREAD_MANAGER_E_CONTEXT;
+    *entry_out=entry;
+    return RE_GUEST_THREAD_MANAGER_OK;
+}
+
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_get(
     REGUESTTHREADMANAGER *manager,uint32_t thread_id,
     REGUESTTHREADCONTEXT **context_out) {
