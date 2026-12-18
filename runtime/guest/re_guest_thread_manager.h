@@ -59,6 +59,11 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_allocate_tls(
     REGUESTTHREADMANAGER *manager,uint32_t thread_id,
     const REGUESTTLSREGISTRY *tls_registry,uint32_t module_id,
     size_t thread_pointer_offset,const REGUESTTLSDTVENTRY **entry_out);
+/* Select a module's TP only after the guest ABI/loader has identified
+ * which module defines the thread-pointer convention. Allocation alone never
+ * changes the context TP. */
+REGUESTTHREADMANAGERStatus re_guest_thread_manager_bind_tls_tp(
+    REGUESTTHREADMANAGER *manager,uint32_t thread_id,uint32_t module_id);
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_get(
     REGUESTTHREADMANAGER *manager,uint32_t thread_id,
     REGUESTTHREADCONTEXT **context_out);
