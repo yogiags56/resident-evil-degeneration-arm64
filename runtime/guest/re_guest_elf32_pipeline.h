@@ -3,6 +3,7 @@
 #include "re_guest_elf32_batch_loader.h"
 #include "re_guest_elf32_module_graph.h"
 #include "re_guest_elf32_provider_catalog.h"
+#include "re_guest_elf32_tls.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
@@ -33,11 +34,15 @@ typedef struct {
     REGUESTELF32DYNAMIC dynamic;
     REGUESTELF32IMAGE image;
     REGUESTELF32LINKINFO link;
+    uint32_t tls_module_id;
 } REGUESTELF32PIPELINEMETADATA;
 typedef struct {
     REGUESTELF32PIPELINEMETADATA metadata[RE_GUEST_ELF32_MAX_MODULES];
     REGUESTELF32MODULEGRAPH graph;
     REGUESTELF32BATCHRESULT loaded;
+    /* TLS template pointers borrow module ELF buffers; keep those buffers alive
+       while this result/registry is used by guest threads. */
+    REGUESTTLSREGISTRY tls_registry;
     size_t module_count;
     size_t provider_count;
     size_t root_module_index;
@@ -49,7 +54,8 @@ typedef enum {
     RE_GUEST_ELF32_PIPELINE_E_GRAPH=-772,
     RE_GUEST_ELF32_PIPELINE_E_PROVIDER=-773,
     RE_GUEST_ELF32_PIPELINE_E_RELOCATION=-774,
-    RE_GUEST_ELF32_PIPELINE_E_BATCH=-775
+    RE_GUEST_ELF32_PIPELINE_E_BATCH=-775,
+    RE_GUEST_ELF32_PIPELINE_E_TLS=-776
 } REGUESTELF32PIPELINEStatus;
 /* Caller supplies the complete candidate module inventory and all scratch
  * buffers. The root's module_name is its inventory identity when DT_SONAME
