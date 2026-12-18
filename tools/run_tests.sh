@@ -9,8 +9,8 @@ CC="${CC:-clang}"
 # Stage 128B.10F: keep PT_TLS registry bridge linked in ELF pipeline regression.
 CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 # Compile the TLS bridge as explicit objects for the pipeline regression.
-"$CC" -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
-"$CC" -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
+clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
+clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
   app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_s3e_file_read_contract
