@@ -154,11 +154,27 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_allocate_tls(
         module_id,thread_pointer_offset,&entry);
     if(status!=RE_GUEST_TLS_THREAD_OK)
         return RE_GUEST_THREAD_MANAGER_E_TLS;
-    if(re_guest_thread_context_bind_tls(&slot->context,&slot->tls.dtv,module_id)!=
-       RE_GUEST_THREAD_CONTEXT_OK)
-        return RE_GUEST_THREAD_MANAGER_E_CONTEXT;
+    /* TLS allocation does not select the ABI thread-pointer module. */
     *entry_out=entry;
     return RE_GUEST_THREAD_MANAGER_OK;
+}
+
+
+REGUESTTHREADMANAGERStatus re_guest_thread_manager_bind_tls_tp(
+    REGUESTTHREADMANAGER *manager,uint32_t thread_id,uint32_t module_id) {
+    REGUESTTHREADSLOT *slot;
+    if(!manager||!thread_id||!module_id)return RE_GUEST_THREAD_MANAGER_E_ARGUMENT;
+    if(!manager->active)return RE_GUEST_THREAD_MANAGER_E_STATE;
+    slot=find_slot(manager,thread_id);
+    if(!slot||slot->state==RE_GUEST_THREAD_SLOT_TERMINATED)
+        return RE_GUEST_THREAD_MANAGER_E_ID;
+    if(!re_guest_tls_dtv_lookup(&slot->tls.dtv,module_id))
+        return RE_GUEST_THREAD_MANAGER_E_TLS;
+    if(slot->context.guest_thread_pointer_valid)
+        return RE_GUEST_THREAD_MANAGER_E_STATE;
+    return re_guest_thread_context_bind_tls(&slot->context,&slot->tls.dtv,module_id)==
+        RE_GUEST_THREAD_CONTEXT_OK?RE_GUEST_THREAD_MANAGER_OK:
+        RE_GUEST_THREAD_MANAGER_E_CONTEXT;
 }
 
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_get(
