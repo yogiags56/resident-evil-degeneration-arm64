@@ -56,6 +56,36 @@ int main(void) {
         assert(re_guest_thread_manager_init(&invalid_manager,&memory,&registry,
             overlapping,2u)==RE_GUEST_THREAD_MANAGER_E_ARGUMENT);
     }
+
+    /* Allocate independent TLS instances; TP binding is explicit and per-thread. */
+    {
+        static const uint8_t tls_template[8]={0x52u,0x45u,0x44u,0x45u,0x47u,0x45u,0x4eu,0x00u};
+        REGUESTTLSREGISTRY tls_registry={0};
+        const REGUESTTLSDTVENTRY *entry_a=NULL,*entry_b=NULL;
+        REGUESTTHREADCONTEXT *context_b=NULL;
+        uint32_t module_id=0u,tp=0u;
+        re_guest_tls_registry_init(&tls_registry);
+        assert(re_guest_tls_register_module(&tls_registry,8u,32u,sizeof(tls_template),
+            tls_template,&module_id)==RE_GUEST_TLS_MODULE_OK);
+        assert(re_guest_thread_manager_create(&manager,0x5000u,0,0xc000u,0,&first)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_create(&manager,0x6000u,0,0xd000u,0,&second)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_allocate_tls(&manager,first,&tls_registry,module_id,8u,&entry_a)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_allocate_tls(&manager,second,&tls_registry,module_id,8u,&entry_b)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(entry_a&&entry_b&&entry_a->thread_pointer==0x70000008u&&entry_b->thread_pointer==0x70001008u);
+        assert(entry_a->thread_pointer!=entry_b->thread_pointer);
+        assert(re_guest_thread_manager_get(&manager,first,&context)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_get(&manager,second,&context_b)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_context_get_tp(context,&tp)==RE_GUEST_THREAD_CONTEXT_E_TP_UNSET);
+        assert(re_guest_thread_manager_bind_tls_tp(&manager,first,module_id)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_context_get_tp(context,&tp)==RE_GUEST_THREAD_CONTEXT_OK&&tp==entry_a->thread_pointer);
+        assert(re_guest_thread_manager_bind_tls_tp(&manager,first,module_id)==RE_GUEST_THREAD_MANAGER_E_STATE);
+        assert(re_guest_thread_context_get_tp(context_b,&tp)==RE_GUEST_THREAD_CONTEXT_E_TP_UNSET);
+        assert(arenas[0][0]==tls_template[0]&&arenas[1][0]==tls_template[0]);
+        assert(re_guest_thread_manager_exit(&manager,first,0u,4u,no_destructor,NULL)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_join(&manager,first,&exit_value)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_exit(&manager,second,0u,4u,no_destructor,NULL)==RE_GUEST_THREAD_MANAGER_OK);
+        assert(re_guest_thread_manager_join(&manager,second,&exit_value)==RE_GUEST_THREAD_MANAGER_OK);
+    }
     puts("Guest thread manager lifecycle tests: PASS");
     return 0;
 }
