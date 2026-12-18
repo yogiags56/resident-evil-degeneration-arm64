@@ -55,6 +55,10 @@ REGUESTTHREADMANAGERStatus re_guest_thread_manager_init(
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_create(
     REGUESTTHREADMANAGER *manager,uint32_t entry,int thumb,
     uint32_t stack_top,int detached,uint32_t *thread_id_out);
+REGUESTTHREADMANAGERStatus re_guest_thread_manager_allocate_tls(
+    REGUESTTHREADMANAGER *manager,uint32_t thread_id,
+    const REGUESTTLSREGISTRY *tls_registry,uint32_t module_id,
+    size_t thread_pointer_offset,const REGUESTTLSDTVENTRY **entry_out);
 REGUESTTHREADMANAGERStatus re_guest_thread_manager_get(
     REGUESTTHREADMANAGER *manager,uint32_t thread_id,
     REGUESTTHREADCONTEXT **context_out);
