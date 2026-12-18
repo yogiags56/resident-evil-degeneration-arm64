@@ -8,10 +8,6 @@ mkdir -p build/host-tests
 CC="${CC:-clang}"
 # Stage 128B.10F: keep PT_TLS registry bridge linked in ELF pipeline regression.
 CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
-# Compile the TLS bridge as explicit objects for the pipeline regression.
-clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
-clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
-# Fail early if the bridge objects do not export the exact symbols used by the pipeline.
 nm -g build/host-tests/re_guest_tls_modules.o | grep "re_guest_tls_registry_init"
 nm -g build/host-tests/re_guest_elf32_tls.o | grep "re_guest_elf32_register_tls_module"
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
@@ -169,8 +165,7 @@ set -x
   runtime/guest/re_guest_runtime.c runtime/guest/s3e_aapcs32.c \
   runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_memory_bus.c runtime/guest/re_guest_cpu_bus_adapter.c \
-  build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
-  runtime/guest/re_guest_tls.c \
+  runtime/guest/re_guest_elf32_tls.c runtime/guest/re_guest_tls_modules.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
 set +x
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
