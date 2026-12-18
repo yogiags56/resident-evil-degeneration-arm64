@@ -165,7 +165,7 @@ clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c
   runtime/guest/re_guest_runtime.c runtime/guest/s3e_aapcs32.c \
   runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_memory_bus.c runtime/guest/re_guest_cpu_bus_adapter.c \
-  build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
+  runtime/guest/re_guest_elf32_tls.c runtime/guest/re_guest_tls_modules.c \
   runtime/guest/re_guest_tls.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
