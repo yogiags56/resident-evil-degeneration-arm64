@@ -6,6 +6,9 @@ python3 -m unittest discover -s tests -v
 bash ./tools/compile_host_mock.sh
 mkdir -p build/host-tests
 CC="${CC:-clang}"
+# Compile the TLS bridge as explicit objects for the pipeline regression.
+"$CC" "${CFLAGS[@]}" -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
+"$CC" "${CFLAGS[@]}" -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
 # Stage 128B.10F: keep PT_TLS registry bridge linked in ELF pipeline regression.
 CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
@@ -74,8 +77,8 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
   runtime/guest/re_guest_elf32_image.c \
   -o build/host-tests/test_re_guest_elf32_image
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_tls.c \
-  runtime/guest/re_guest_elf32_tls.c runtime/guest/re_guest_tls_modules.c \
-  -o build/host-tests/test_re_guest_elf32_tls
+  build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
+  runtime/guest/re_guest_tls.c \
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_identity.c \
   runtime/guest/re_guest_elf32_identity.c runtime/guest/re_guest_elf32_dynamic.c \
   runtime/guest/re_guest_elf32_image.c \
