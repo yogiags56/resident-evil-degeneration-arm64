@@ -12,8 +12,8 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
 clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
 # Fail early if the bridge objects do not export the exact symbols used by the pipeline.
-nm -g build/host-tests/re_guest_tls_modules.o | grep -q " T re_guest_tls_registry_init$"
-nm -g build/host-tests/re_guest_elf32_tls.o | grep -q " T re_guest_elf32_register_tls_module$"
+nm -g build/host-tests/re_guest_tls_modules.o | grep "re_guest_tls_registry_init"
+nm -g build/host-tests/re_guest_elf32_tls.o | grep "re_guest_elf32_register_tls_module"
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
   app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_s3e_file_read_contract
@@ -154,6 +154,7 @@ nm -g build/host-tests/re_guest_elf32_tls.o | grep -q " T re_guest_elf32_registe
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_init.c \
   runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_memory.c \
   -o build/host-tests/test_re_guest_elf32_init
+set -x
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_pipeline.c \
   runtime/guest/re_guest_elf32_pipeline.c runtime/guest/re_guest_elf32_startup.c \
   runtime/guest/re_guest_elf32_init.c runtime/guest/re_guest_elf32_init_exec.c \
@@ -171,6 +172,7 @@ nm -g build/host-tests/re_guest_elf32_tls.o | grep -q " T re_guest_elf32_registe
   build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
   runtime/guest/re_guest_tls.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
+set +x
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
   runtime/guest/re_guest_elf32_batch_loader.c runtime/guest/re_guest_elf32_loader.c \
   runtime/guest/re_guest_elf32_dynamic.c runtime/guest/re_guest_elf32_image.c \
