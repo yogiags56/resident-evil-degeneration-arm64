@@ -11,6 +11,9 @@ CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 # Compile the TLS bridge as explicit objects for the pipeline regression.
 clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_tls_modules.c -o build/host-tests/re_guest_tls_modules.o
 clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c runtime/guest/re_guest_elf32_tls.c -o build/host-tests/re_guest_elf32_tls.o
+# Fail early if the bridge objects do not export the exact symbols used by the pipeline.
+nm -g build/host-tests/re_guest_tls_modules.o | grep -q " T re_guest_tls_registry_init$"
+nm -g build/host-tests/re_guest_elf32_tls.o | grep -q " T re_guest_elf32_register_tls_module$"
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
   app/src/main/cpp/re_s3e_file_read_contract.c \
   -o build/host-tests/test_s3e_file_read_contract
@@ -165,7 +168,7 @@ clang -std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I. -c
   runtime/guest/re_guest_runtime.c runtime/guest/s3e_aapcs32.c \
   runtime/guest/re_guest_cpu.c runtime/guest/re_guest_memory.c \
   runtime/guest/re_guest_memory_bus.c runtime/guest/re_guest_cpu_bus_adapter.c \
-  runtime/guest/re_guest_elf32_tls.c runtime/guest/re_guest_tls_modules.c \
+  build/host-tests/re_guest_elf32_tls.o build/host-tests/re_guest_tls_modules.o \
   runtime/guest/re_guest_tls.c \
   -o build/host-tests/test_re_guest_elf32_pipeline
 "$CC" "${CFLAGS[@]}" tests/test_re_guest_elf32_batch_loader.c \
