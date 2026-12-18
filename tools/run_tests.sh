@@ -6,6 +6,7 @@ python3 -m unittest discover -s tests -v
 bash ./tools/compile_host_mock.sh
 mkdir -p build/host-tests
 CC="${CC:-clang}"
+# Stage 128B.10F: keep PT_TLS registry bridge linked in ELF pipeline regression.
 CFLAGS=(-std=c11 -Wall -Wextra -Werror -I runtime/guest -I app/src/main/cpp -I.)
 "$CC" "${CFLAGS[@]}" tests/test_s3e_file_read_contract.c \
   app/src/main/cpp/re_s3e_file_read_contract.c \
