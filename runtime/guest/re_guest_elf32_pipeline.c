@@ -128,6 +128,21 @@ REGUESTELF32PIPELINEStatus re_guest_elf32_load_pipeline_with_workspace(
         return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
             RE_GUEST_ELF32_PIPELINE_E_GRAPH,failed,0,(int)gs);
 
+    /* Register PT_TLS only for root-reachable modules. Template bytes are
+       borrowed from the ELF buffers and must outlive this pipeline result. */
+    re_guest_tls_registry_init(&pending->tls_registry);
+    for(size_t i=0;i<count;i++) {
+        if(!pending->graph.reachable[i])continue;
+        REGUESTELF32PIPELINEMETADATA *md=&pending->metadata[i];
+        if(!md->image.tls_present)continue;
+        REGUESTELF32TLSStatus tls_status=re_guest_elf32_register_tls_module(
+            modules[i].elf_bytes,modules[i].elf_size,&md->image,
+            &pending->tls_registry,&md->tls_module_id);
+        if(tls_status!=RE_GUEST_ELF32_TLS_OK)
+            return fail_workspace(workspace,result,failed_module,failed_index,inner_status,
+                RE_GUEST_ELF32_PIPELINE_E_TLS,i,0,(int)tls_status);
+    }
+
     /* The inventory order is the current global provider lookup order.
        The graph order is independently dependency-first for loading. */
     for(size_t i=0;i<count;i++) {
