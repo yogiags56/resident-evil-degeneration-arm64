@@ -13,10 +13,11 @@ static void dyn(uint8_t*p,uint32_t t,uint32_t v){p32(p,t);p32(p+4,v);}
 static void make_module(uint8_t*b,int provider){
  memset(b,0,0x244);b[0]=0x7f;b[1]='E';b[2]='L';b[3]='F';b[4]=1;b[5]=1;b[6]=1;
  p16(b+16,RE_GUEST_ELF32_ET_DYN);p16(b+18,RE_GUEST_ELF32_EM_ARM);p32(b+20,1);
- p32(b+24,0x1000);p32(b+28,52);p16(b+40,52);p16(b+42,32);p16(b+44,3);
+ p32(b+24,0x1000);p32(b+28,52);p16(b+40,52);p16(b+42,32);p16(b+44,provider?3:4);
  ph(b+52,RE_GUEST_ELF32_PT_LOAD,0,0x1000,0x240,0x240,RE_GUEST_ELF32_PF_R|RE_GUEST_ELF32_PF_X,0x1000);
  ph(b+84,RE_GUEST_ELF32_PT_LOAD,0x240,0x2000,4,8,RE_GUEST_ELF32_PF_R|RE_GUEST_ELF32_PF_W,4);
  ph(b+116,RE_GUEST_ELF32_PT_DYNAMIC,0x100,0x1100,provider?56:80,provider?56:80,RE_GUEST_ELF32_PF_R,4);
+ if(!provider)ph(b+148,RE_GUEST_ELF32_PT_TLS,0x240,0x2000,4,8,0,4);
  dyn(b+0x100,4,0x1220);dyn(b+0x108,5,0x1180);dyn(b+0x110,10,20);
  dyn(b+0x118,6,0x11c0);dyn(b+0x120,11,16);
  if(provider){
@@ -88,6 +89,11 @@ int main(void){
  assert(re_guest_elf32_load_pipeline_with_workspace(&memory,modules,2,"game.so",
    provider_scratch,8,&workspace,&result,&failed_module,&failed_index,&inner)==RE_GUEST_ELF32_PIPELINE_OK);
  assert(result.module_count==2&&result.provider_count==1&&result.root_module_index==0);
+ assert(result.tls_registry.count==1u);
+ assert(result.metadata[0].tls_module_id==1u&&result.metadata[1].tls_module_id==0u);
+ const REGUESTTLSMODULE *root_tls=re_guest_tls_find_module(&result.tls_registry,1u);
+ assert(root_tls&&root_tls->alignment==4u&&root_tls->memory_size==8u&&root_tls->file_size==4u);
+ assert(root_tls->template_bytes==root_elf+0x240u);
  assert(result.graph.order_count==2&&result.graph.order[0]==1&&result.graph.order[1]==0);
  assert(result.loaded.module_count==2&&re_guest_memory_region_count(&memory)==4);
  assert(root_data[0]==0x04&&root_data[1]==0x20&&root_data[2]==0x20&&root_data[3]==0x00);
